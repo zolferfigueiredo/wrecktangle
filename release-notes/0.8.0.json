@@ -1,0 +1,52 @@
+{
+  "version": "0.8.0",
+  "date": "2026-11-05",
+  "de": [
+    "Neuer Kurzbefehl „Anzeigemodus“, standardmäßig nicht belegt: Wie bei Win+P hältst du die Zusatztasten gedrückt und drückst ihn erneut, um durch die Anzeigeoptionen zu gehen.",
+    "Neuer Schalter unter „Allgemein“, der die Win+Pfeiltasten von Windows sperrt: Sie docken, maximieren, minimieren und verschieben dann keine Fenster mehr."
+  ],
+  "en": [
+    "New Display mode shortcut, unbound by default: like Win+P, keep its modifiers held and press it again to move through the display options.",
+    "New switch on General to block Windows’ own Win+Arrow keys, so they no longer snap, maximize, minimize or move windows."
+  ],
+  "es": [
+    "Nuevo atajo «Modo de pantalla», sin asignar de forma predeterminada: como con Win+P, mantén pulsados sus modificadores y vuelve a pulsarlo para recorrer las opciones de pantalla.",
+    "Nuevo interruptor en General para bloquear Win+flecha de Windows, de modo que esas teclas ya no ajustan, maximizan, minimizan ni mueven ventanas."
+  ],
+  "fr": [
+    "Nouveau raccourci « Mode d’affichage », sans touche par défaut : comme avec Win+P, gardez ses touches de modification enfoncées et appuyez de nouveau pour parcourir les options d’affichage.",
+    "Nouvel interrupteur dans « Général » pour bloquer les touches Win+flèche de Windows, qui n’ancrent, n’agrandissent, ne réduisent et ne déplacent alors plus les fenêtres."
+  ],
+  "it": [
+    "Nuova scorciatoia “Modalità schermo”, non assegnata per impostazione predefinita: come con Win+P, tieni premuti i modificatori e premila di nuovo per scorrere le opzioni dello schermo.",
+    "Nuovo interruttore in Generali per bloccare i tasti Win+freccia di Windows, che così non affiancano, ingrandiscono, riducono né spostano più le finestre."
+  ],
+  "ja": [
+    "新しい「表示モード」ショートカットを追加しました（既定では未割り当て）。Win+P と同じく、修飾キーを押したままもう一度押すと表示の選択肢を順に切り替えます。",
+    "「一般」に Windows の Win+矢印キーを無効にするスイッチを追加しました。オンにすると、これらのキーでウィンドウのスナップ、最大化、最小化、移動が行われなくなります。"
+  ],
+  "ko": [
+    "새 ‘디스플레이 모드’ 단축키가 추가되었습니다(기본적으로 할당되지 않음). Win+P처럼 보조 키를 누른 채 다시 누르면 디스플레이 옵션을 차례로 넘깁니다.",
+    "‘일반’에 Windows의 Win+화살표 키를 막는 스위치가 추가되어, 켜면 이 키로 창이 맞춰지거나 최대화, 최소화, 이동되지 않습니다."
+  ],
+  "pl": [
+    "Nowy skrót „Tryb wyświetlania”, domyślnie nieprzypisany: jak przy Win+P przytrzymaj modyfikatory i naciśnij go ponownie, aby przechodzić przez opcje wyświetlania.",
+    "Nowy przełącznik na karcie Ogólne blokuje klawisze Win+strzałka w Windows, które wtedy nie przyciągają, nie maksymalizują, nie minimalizują ani nie przesuwają już okien."
+  ],
+  "pt": [
+    "Novo atalho “Modo de exibição”, sem tecla por padrão: como no Win+P, segure os modificadores e pressione de novo para passar pelas opções de exibição.",
+    "Nova chave em Geral para bloquear as teclas Win+seta do Windows, que deixam de encaixar, maximizar, minimizar e mover janelas."
+  ],
+  "ru": [
+    "Новое сочетание «Режим отображения», по умолчанию не назначено: как с Win+P, удерживайте клавиши-модификаторы и нажимайте его снова, чтобы перебирать варианты отображения.",
+    "Новый переключатель в разделе «Основные» блокирует Win+стрелки Windows: они больше не прикрепляют, не разворачивают, не сворачивают и не перемещают окна."
+  ],
+  "uk": [
+    "Нове сполучення «Режим відображення», типово не призначене: як із Win+P, утримуйте клавіші-модифікатори й натискайте його знову, щоб перебирати варіанти відображення.",
+    "Новий перемикач у розділі «Загальні» блокує Win+стрілки Windows: вони більше не прикріплюють, не розгортають, не згортають і не переміщують вікна."
+  ],
+  "zh": [
+    "新增“显示模式”快捷键，默认未设置：与 Win+P 一样，按住修饰键再按一次即可在各显示选项间切换。",
+    "“通用”中新增开关，可屏蔽 Windows 的 Win+方向键，开启后这些键不再贴靠、最大化、最小化或移动窗口。"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": "0.2.2",
+  "date": "2026-10-05",
+  "de": [
+    "Wrecktangle gibt es jetzt als Setup, das keine Administratorrechte braucht und es beim Start ausführen kann, oder als portables ZIP."
+  ],
+  "en": [
+    "Wrecktangle now comes as an installer that needs no admin rights and can launch it at startup, or as a portable zip."
+  ],
+  "es": [
+    "Wrecktangle ahora viene como instalador, que no pide permisos de administrador y puede abrirlo al iniciar, o como zip portátil."
+  ],
+  "fr": [
+    "Wrecktangle est désormais proposé en installateur, sans droits d’administrateur et capable de l’ouvrir au démarrage, ou en zip portable."
+  ],
+  "it": [
+    "Wrecktangle ora è disponibile come programma di installazione, che non chiede i diritti di amministratore e può aprirlo all’avvio, o come zip portatile."
+  ],
+  "ja": [
+    "Wrecktangle は、管理者権限が不要で起動時に開く設定もできるインストーラーと、ポータブル版の zip で提供されるようになりました。"
+  ],
+  "ko": [
+    "Wrecktangle을 이제 관리자 권한이 필요 없고 시작할 때 실행하도록 설정할 수 있는 설치 프로그램이나 휴대용 zip으로 받을 수 있습니다."
+  ],
+  "pl": [
+    "Wrecktangle jest teraz dostępny jako instalator, który nie wymaga uprawnień administratora i może uruchamiać go przy starcie, albo jako przenośny plik zip."
+  ],
+  "pt": [
+    "O Wrecktangle agora vem como instalador, que não pede permissão de administrador e pode abri-lo ao iniciar, ou como zip portátil."
+  ],
+  "ru": [
+    "Wrecktangle теперь выходит в виде установщика, которому не нужны права администратора и который может запускать его при старте, или в виде портативного zip."
+  ],
+  "uk": [
+    "Wrecktangle тепер постачається як інсталятор, якому не потрібні права адміністратора і який може запускати його під час старту, або як портативний zip."
+  ],
+  "zh": [
+    "Wrecktangle 现在提供安装程序（无需管理员权限，可设置开机时启动）和便携版 zip。"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": "0.4.2",
+  "date": "2026-10-11",
+  "de": [
+    "„Beim Start ausführen“ startet Wrecktangle jetzt gleich bei der Anmeldung, vor anderen Autostart-Apps."
+  ],
+  "en": [
+    "Launch at startup now starts Wrecktangle as soon as you sign in, ahead of other startup apps."
+  ],
+  "es": [
+    "«Abrir al iniciar» ahora abre Wrecktangle en cuanto inicias sesión, antes que otras apps de inicio."
+  ],
+  "fr": [
+    "« Ouvrir au démarrage » lance désormais Wrecktangle dès que vous ouvrez votre session, avant les autres apps de démarrage."
+  ],
+  "it": [
+    "“Apri all’avvio” ora apre Wrecktangle appena accedi, prima delle altre app di avvio."
+  ],
+  "ja": [
+    "「起動時に開く」を使うと、サインインした直後に、ほかのスタートアップアプリより先に Wrecktangle が起動するようになりました。"
+  ],
+  "ko": [
+    "‘시작할 때 실행’이 이제 로그인하자마자 다른 시작 프로그램보다 먼저 Wrecktangle을 실행합니다."
+  ],
+  "pl": [
+    "„Uruchamiaj przy starcie” uruchamia teraz Wrecktangle zaraz po zalogowaniu, przed innymi aplikacjami startowymi."
+  ],
+  "pt": [
+    "“Abrir ao iniciar” agora abre o Wrecktangle assim que você entra, antes dos outros apps de inicialização."
+  ],
+  "ru": [
+    "«Запускать при старте» теперь запускает Wrecktangle сразу при входе в систему, раньше других программ автозапуска."
+  ],
+  "uk": [
+    "«Запускати під час старту» тепер запускає Wrecktangle одразу після входу, раніше за інші програми автозапуску."
+  ],
+  "zh": [
+    "“开机时启动”现在会在你登录后立即启动 Wrecktangle，先于其他开机启动的应用。"
+  ]
+}

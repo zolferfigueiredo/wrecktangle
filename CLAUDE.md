@@ -108,7 +108,12 @@ by-hand way: it checks CI on `main`, then tags `v<version>` on `main` and
 pushes the tag (the workflow refuses tags that aren't on `main`). Either way
 the Release workflow publishes `Wrecktangle-<version>-<arch>-setup.exe` and
 `Wrecktangle-<version>-<arch>.zip` for `x64` (64-bit) and `x86` (32-bit),
-plus `SHA256SUMS` and `latest.json`. There are no unversioned copies. The
+plus `SHA256SUMS` and `latest.json`. Every version needs
+`release-notes/<version>.json` (CI, the Release workflow and `release.ps1`
+check it): `latest.json` carries all of them, and the update check
+reads the new release's `latest.json` (`update::release_notes`) to list
+what's new on About, which the update notification opens. The release text is
+the English lines. There are no unversioned copies. The
 update check looks for the installer named after the release's tag and the
 running build's architecture (`installer_name` and `ARCH` in
 `src/update.rs`), so keep those names and the workflow in sync. The 32-bit

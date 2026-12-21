@@ -1,0 +1,40 @@
+{
+  "version": "0.9.0-beta.2",
+  "date": "2026-11-13",
+  "de": [
+    "Jede Version enthält jetzt Linux-Pakete für x86_64 und ARM64: .deb, .rpm, AppImage und .tar.gz."
+  ],
+  "en": [
+    "Every release now has Linux packages for x86_64 and ARM64: .deb, .rpm, AppImage and .tar.gz."
+  ],
+  "es": [
+    "Cada versión trae ahora paquetes para Linux en x86_64 y ARM64: .deb, .rpm, AppImage y .tar.gz."
+  ],
+  "fr": [
+    "Chaque version inclut désormais des paquets Linux pour x86_64 et ARM64 : .deb, .rpm, AppImage et .tar.gz."
+  ],
+  "it": [
+    "Ogni versione ora include pacchetti Linux per x86_64 e ARM64: .deb, .rpm, AppImage e .tar.gz."
+  ],
+  "ja": [
+    "各リリースに x86_64 と ARM64 向けの Linux パッケージ（.deb、.rpm、AppImage、.tar.gz）が含まれるようになりました。"
+  ],
+  "ko": [
+    "이제 모든 릴리스에 x86_64와 ARM64용 Linux 패키지(.deb, .rpm, AppImage, .tar.gz)가 포함됩니다."
+  ],
+  "pl": [
+    "Każde wydanie zawiera teraz pakiety dla Linuksa na x86_64 i ARM64: .deb, .rpm, AppImage i .tar.gz."
+  ],
+  "pt": [
+    "Cada versão agora traz pacotes para Linux em x86_64 e ARM64: .deb, .rpm, AppImage e .tar.gz."
+  ],
+  "ru": [
+    "Каждый выпуск теперь содержит пакеты для Linux на x86_64 и ARM64: .deb, .rpm, AppImage и .tar.gz."
+  ],
+  "uk": [
+    "Кожен випуск тепер містить пакети для Linux на x86_64 і ARM64: .deb, .rpm, AppImage і .tar.gz."
+  ],
+  "zh": [
+    "每个版本现在都附带适用于 x86_64 和 ARM64 的 Linux 软件包：.deb、.rpm、AppImage 和 .tar.gz。"
+  ]
+}

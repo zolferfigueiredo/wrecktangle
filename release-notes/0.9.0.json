@@ -1,0 +1,64 @@
+{
+  "version": "0.9.0",
+  "date": "2026-11-13",
+  "de": [
+    "Wrecktangle läuft jetzt auf Linux-Desktops mit X11, getestet unter Xfce, und übernimmt Xfces eigene Kurzbefehle, solange es läuft.",
+    "Jede Version enthält Linux-Pakete für x86_64 und ARM64: .deb, .rpm, AppImage und .tar.gz, und ein Update lädt die Paketart, die du installiert hast.",
+    "Neue Einstellung „Design“: System, Hell oder Dunkel."
+  ],
+  "en": [
+    "Wrecktangle now runs on Linux desktops that use X11, tested on Xfce, and takes over Xfce’s own shortcuts while it runs.",
+    "Every release has Linux packages for x86_64 and ARM64: .deb, .rpm, AppImage and .tar.gz, and an update downloads the kind you installed.",
+    "New Theme setting: System, Light or Dark."
+  ],
+  "es": [
+    "Wrecktangle ahora funciona en escritorios Linux con X11, probado en Xfce, y se queda con los atajos propios de Xfce mientras está abierto.",
+    "Cada versión trae paquetes para Linux en x86_64 y ARM64: .deb, .rpm, AppImage y .tar.gz, y una actualización descarga el tipo que instalaste.",
+    "Nuevo ajuste Tema: Sistema, Claro u Oscuro."
+  ],
+  "fr": [
+    "Wrecktangle fonctionne désormais sur les bureaux Linux sous X11, testé sur Xfce, et reprend les raccourcis propres à Xfce tant qu’il tourne.",
+    "Chaque version inclut des paquets Linux pour x86_64 et ARM64 : .deb, .rpm, AppImage et .tar.gz, et une mise à jour télécharge le type que vous avez installé.",
+    "Nouveau réglage « Thème » : Système, Clair ou Sombre."
+  ],
+  "it": [
+    "Wrecktangle ora funziona sui desktop Linux con X11, provato su Xfce, e prende le scorciatoie di Xfce finché è aperto.",
+    "Ogni versione include pacchetti Linux per x86_64 e ARM64: .deb, .rpm, AppImage e .tar.gz, e un aggiornamento scarica il tipo che hai installato.",
+    "Nuova impostazione Tema: Sistema, Chiaro o Scuro."
+  ],
+  "ja": [
+    "X11 を使う Linux デスクトップで動くようになりました（Xfce でテスト済み）。起動中は Xfce 自身のショートカットを引き継ぎます。",
+    "各リリースに x86_64 と ARM64 向けの Linux パッケージ（.deb、.rpm、AppImage、.tar.gz）が含まれ、アップデートではインストールしたものと同じ種類をダウンロードします。",
+    "新しい「テーマ」設定：システム、ライト、ダーク。"
+  ],
+  "ko": [
+    "이제 X11을 쓰는 Linux 데스크톱에서 실행되며(Xfce에서 테스트), 실행 중에는 Xfce 자체 단축키를 가져옵니다.",
+    "모든 릴리스에 x86_64와 ARM64용 Linux 패키지(.deb, .rpm, AppImage, .tar.gz)가 포함되며, 업데이트할 때 설치한 것과 같은 종류를 내려받습니다.",
+    "새 ‘테마’ 설정: 시스템, 밝게, 어둡게."
+  ],
+  "pl": [
+    "Wrecktangle działa teraz na pulpitach Linuksa z X11, testowany na Xfce, i przejmuje własne skróty Xfce, dopóki działa.",
+    "Każde wydanie zawiera pakiety dla Linuksa na x86_64 i ARM64: .deb, .rpm, AppImage i .tar.gz, a uaktualnienie pobiera ten rodzaj, który masz zainstalowany.",
+    "Nowe ustawienie Motyw: Systemowy, Jasny lub Ciemny."
+  ],
+  "pt": [
+    "O Wrecktangle agora roda em desktops Linux com X11, testado no Xfce, e assume os atalhos do próprio Xfce enquanto está aberto.",
+    "Cada versão traz pacotes para Linux em x86_64 e ARM64: .deb, .rpm, AppImage e .tar.gz, e a atualização baixa o tipo que você instalou.",
+    "Novo ajuste Tema: Sistema, Claro ou Escuro."
+  ],
+  "ru": [
+    "Wrecktangle теперь работает на рабочих столах Linux с X11, проверен в Xfce, и пока запущен, перехватывает собственные сочетания Xfce.",
+    "Каждый выпуск содержит пакеты для Linux на x86_64 и ARM64: .deb, .rpm, AppImage и .tar.gz, а обновление скачивает тот вид, что вы установили.",
+    "Новая настройка «Тема»: системная, светлая или тёмная."
+  ],
+  "uk": [
+    "Wrecktangle тепер працює на робочих столах Linux з X11, перевірено в Xfce, і поки запущений, перехоплює власні сполучення Xfce.",
+    "Кожен випуск містить пакети для Linux на x86_64 і ARM64: .deb, .rpm, AppImage і .tar.gz, а оновлення завантажує той вид, що ви встановили.",
+    "Нове налаштування «Тема»: системна, світла або темна."
+  ],
+  "zh": [
+    "Wrecktangle 现在可在使用 X11 的 Linux 桌面上运行（已在 Xfce 上测试），运行时会接管 Xfce 自带的快捷键。",
+    "每个版本都附带适用于 x86_64 和 ARM64 的 Linux 软件包：.deb、.rpm、AppImage 和 .tar.gz，更新时会下载与你安装的同类软件包。",
+    "新增“主题”设置：系统、浅色或深色。"
+  ]
+}

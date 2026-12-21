@@ -36,6 +36,9 @@ const DEFAULT_URL: &str =
 const RELEASES_URL: &str =
     "https://api.github.com/repos/zolferfigueiredo/wrecktangle/releases?per_page=30";
 const URL_OVERRIDE_VAR: &str = "WRECKTANGLE_UPDATE_URL";
+/// Where a release's files download from, `v<version>/<file>`, betas too.
+#[cfg(any(windows, target_os = "linux"))]
+const DOWNLOADS_URL: &str = "https://github.com/zolferfigueiredo/wrecktangle/releases/download";
 
 const BAD_REPLY: &str = "unexpected reply";
 const NO_DOWNLOAD: &str = "no download link";
@@ -92,6 +95,9 @@ pub enum State {
 }
 
 static STATE: Mutex<State> = Mutex::new(State::Idle);
+/// The available release's latest.json, kept whole so its notes follow a
+/// change of language.
+static LATEST_JSON: Mutex<String> = Mutex::new(String::new());
 
 pub fn current_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -343,6 +349,61 @@ pub fn parse_release_list(json: &str, pre_releases: bool) -> Result<Option<Relea
 /// other copies never hear about a beta.
 pub fn is_pre_release(version: &str) -> bool {
     parse_version(version).is_some_and(|v| v.pre.is_some())
+}
+
+/// One version's lines from release-notes/<version>.json, which the Release
+/// workflow gathers into each release's latest.json.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReleaseNote {
+    pub version: String,
+    pub date: String,
+    pub lines: Vec<String>,
+}
+
+/// The notes in latest.json of the versions after `installed` up to
+/// `latest`, newest first, in `language`, else in English. A release from
+/// before the notes, or none fetched, has none.
+pub fn release_notes(
+    json: &str,
+    installed: &str,
+    latest: &str,
+    language: &str,
+) -> Vec<ReleaseNote> {
+    let Ok(file) = serde_json::from_str::<serde_json::Value>(json) else {
+        return Vec::new();
+    };
+    let mut notes: Vec<ReleaseNote> = file["notes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|note| {
+            let version = note["version"].as_str()?;
+            if !is_newer(version, installed) || is_newer(version, latest) {
+                return None;
+            }
+            let lines: Vec<String> = [language, "en"]
+                .into_iter()
+                .find_map(|code| note[code].as_array())?
+                .iter()
+                .filter_map(|line| line.as_str().map(str::to_string))
+                .collect();
+            (!lines.is_empty()).then(|| ReleaseNote {
+                version: version.to_string(),
+                date: note["date"].as_str().unwrap_or_default().to_string(),
+                lines,
+            })
+        })
+        .collect();
+    notes.sort_by_key(|note| std::cmp::Reverse(parse_version(&note.version)));
+    notes
+}
+
+/// What's new in the available update since this version, in the app's
+/// language.
+pub fn notes(latest: &str) -> Vec<ReleaseNote> {
+    let json = LATEST_JSON.lock().unwrap_or_else(PoisonError::into_inner);
+    let language = lang::LANGUAGES[lang::current_index()].code;
+    release_notes(&json, current_version(), latest, language)
 }
 
 /// The release file this copy updates from: the Windows installer for its
@@ -908,10 +969,22 @@ fn run_check() -> State {
         Err(message) => return State::Failed(message),
     };
     let agent = format!("Wrecktangle/{}", current_version());
-    match fetch(&url, &agent) {
+    let state = match fetch(&url, &agent) {
         Ok((status, body)) => evaluate(status, &body, current_version(), now_unix()),
         Err(message) => State::Failed(message),
+    };
+    // The notes are in the new release's own latest.json, which for a beta
+    // also has the betas'. Without them the update is offered all the same.
+    if let State::Available { version, .. } = &state {
+        let json = parse_url(&format!("{DOWNLOADS_URL}/v{version}/latest.json"), false)
+            .and_then(|url| match fetch(&url, &agent) {
+                Ok((200, body)) => Some(body),
+                _ => None,
+            })
+            .unwrap_or_default();
+        *LATEST_JSON.lock().unwrap_or_else(PoisonError::into_inner) = json;
     }
+    state
 }
 
 /// A Linux copy is built from source by the install script, so it never
@@ -1474,6 +1547,38 @@ mod tests {
             State::UpToDate { checked_at: 1 }
         );
         assert_eq!(evaluate(200, "[]", "0.9.0-beta.1", 1), State::NoReleases);
+    }
+
+    #[test]
+    fn release_notes_are_the_versions_after_this_one() {
+        let json = r#"{"version": "0.12.0", "notes": [
+            {"version": "0.12.0", "date": "2027-01-10", "en": ["Twelve"], "fr": ["Douze"]},
+            {"version": "0.11.0-beta.1", "en": ["Eleven beta"]},
+            {"version": "0.11.0", "date": "2026-12-21", "en": ["Eleven"], "fr": ["Onze"]},
+            {"version": "0.10.0", "en": ["Ten"]}]}"#;
+        let note = |version: &str, date: &str, line: &str| ReleaseNote {
+            version: version.to_string(),
+            date: date.to_string(),
+            lines: vec![line.to_string()],
+        };
+        assert_eq!(
+            release_notes(json, "0.11.0-beta.1", "0.12.0", "fr"),
+            [
+                note("0.12.0", "2027-01-10", "Douze"),
+                note("0.11.0", "2026-12-21", "Onze"),
+            ]
+        );
+        // English when the language has none; nothing past the offered version.
+        assert_eq!(
+            release_notes(json, "0.10.0", "0.11.0", "de"),
+            [
+                note("0.11.0", "2026-12-21", "Eleven"),
+                note("0.11.0-beta.1", "", "Eleven beta"),
+            ]
+        );
+        // A latest.json from before the notes, or none fetched.
+        assert!(release_notes(r#"{"version": "0.12.0"}"#, "0.10.0", "0.12.0", "en").is_empty());
+        assert!(release_notes("", "0.10.0", "0.12.0", "en").is_empty());
     }
 
     #[test]

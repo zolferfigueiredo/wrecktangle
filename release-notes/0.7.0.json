@@ -1,0 +1,40 @@
+{
+  "version": "0.7.0",
+  "date": "2026-10-16",
+  "de": [
+    "„Beim Start ausführen“ ist jetzt im Bereich „App“ unter „Allgemein“."
+  ],
+  "en": [
+    "Launch at startup moved into the App section of General."
+  ],
+  "es": [
+    "«Abrir al iniciar» pasó a la sección Aplicación de General."
+  ],
+  "fr": [
+    "« Ouvrir au démarrage » se trouve désormais dans la section « Application » de « Général »."
+  ],
+  "it": [
+    "“Apri all’avvio” è passato nella sezione App di Generali."
+  ],
+  "ja": [
+    "「起動時に開く」は「一般」の「アプリ」セクションに移りました。"
+  ],
+  "ko": [
+    "‘시작할 때 실행’이 ‘일반’의 ‘앱’ 섹션으로 옮겨졌습니다."
+  ],
+  "pl": [
+    "„Uruchamiaj przy starcie” jest teraz w sekcji Aplikacja na karcie Ogólne."
+  ],
+  "pt": [
+    "“Abrir ao iniciar” passou para a seção Aplicativo de Geral."
+  ],
+  "ru": [
+    "«Запускать при старте» переехало в группу «Приложение» раздела «Основные»."
+  ],
+  "uk": [
+    "«Запускати під час старту» перенесено в групу «Застосунок» розділу «Загальні»."
+  ],
+  "zh": [
+    "“开机时启动”已移到“通用”的“应用”部分。"
+  ]
+}

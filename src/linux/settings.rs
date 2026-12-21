@@ -17,7 +17,7 @@ use crate::shortcut::{Shortcut, keysym};
 use crate::theme::Theme;
 use crate::ui::model;
 use crate::ui::session::Command;
-use crate::ui::view::Row;
+use crate::ui::view::{Page, Row};
 use crate::{lang, startup, update};
 
 const KEY_ESCAPE: u32 = 0xFF1B;
@@ -34,6 +34,12 @@ pub fn open() {
         refresh_all();
     }
     window::show();
+}
+
+/// Opens About, where an available update says what's new before its button.
+pub fn open_about() {
+    open();
+    run(Command::Page(Page::About));
 }
 
 /// Handles an event for the Settings window; false when it is not one.

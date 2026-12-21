@@ -60,6 +60,10 @@ pub fn show_update_state(model: &mut Model, state: &update::State, installable: 
     model.about_version = lang::format("about.version", &[("version", update::current_version())]);
     model.update_detail = update::status_detail(state);
     model.update_available = matches!(state, update::State::Available { .. });
+    model.update_notes = match state {
+        update::State::Available { version, .. } => update::notes(version),
+        _ => Vec::new(),
+    };
     model.update_installable = installable;
     model.update_busy = matches!(
         state,

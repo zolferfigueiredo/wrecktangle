@@ -1,0 +1,40 @@
+{
+  "version": "0.9.0-beta.4",
+  "date": "2026-11-13",
+  "de": [
+    "Unter Linux übernimmt eine installierte Kopie jetzt „Beim Start ausführen“ von einer anderen Kopie, etwa einem selbst kompilierten Build."
+  ],
+  "en": [
+    "On Linux, an installed copy now takes over Launch at startup from another copy, such as a build from source."
+  ],
+  "es": [
+    "En Linux, una copia instalada ahora se queda con «Abrir al iniciar» de otra copia, como una compilada desde el código fuente."
+  ],
+  "fr": [
+    "Sous Linux, une copie installée reprend désormais « Ouvrir au démarrage » d’une autre copie, par exemple une version compilée depuis les sources."
+  ],
+  "it": [
+    "Su Linux una copia installata ora prende “Apri all’avvio” da un’altra copia, come una compilata dal codice sorgente."
+  ],
+  "ja": [
+    "Linux では、インストールしたコピーが、ソースからビルドしたものなど別のコピーの「起動時に開く」を引き継ぐようになりました。"
+  ],
+  "ko": [
+    "Linux에서 설치한 사본이 이제 소스에서 빌드한 사본 등 다른 사본의 ‘시작할 때 실행’을 가져옵니다."
+  ],
+  "pl": [
+    "W Linuksie zainstalowana kopia przejmuje teraz „Uruchamiaj przy starcie” od innej kopii, na przykład zbudowanej ze źródeł."
+  ],
+  "pt": [
+    "No Linux, uma cópia instalada agora assume o “Abrir ao iniciar” de outra cópia, como uma compilada a partir do código-fonte."
+  ],
+  "ru": [
+    "В Linux установленная копия теперь забирает «Запускать при старте» у другой копии, например собранной из исходников."
+  ],
+  "uk": [
+    "У Linux встановлена копія тепер забирає «Запускати під час старту» в іншої копії, наприклад зібраної з вихідного коду."
+  ],
+  "zh": [
+    "在 Linux 上，已安装的副本现在会从其他副本（例如从源码构建的版本）接管“开机时启动”。"
+  ]
+}

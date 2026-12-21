@@ -1,0 +1,40 @@
+{
+  "version": "0.4.3",
+  "date": "2026-10-11",
+  "de": [
+    "Unter Windows 11 füllen angedockte Fenster ihren Bereich jetzt genau aus, ohne schmale Lücke am Bildschirmrand oder zwischen zwei Fenstern."
+  ],
+  "en": [
+    "On Windows 11, snapped windows now fill their tile exactly, without a thin gap at the screen edges or between two windows."
+  ],
+  "es": [
+    "En Windows 11, las ventanas colocadas ahora ocupan su espacio exacto, sin un hueco fino en los bordes de la pantalla ni entre dos ventanas."
+  ],
+  "fr": [
+    "Sous Windows 11, les fenêtres placées remplissent désormais exactement leur zone, sans mince espace aux bords de l’écran ni entre deux fenêtres."
+  ],
+  "it": [
+    "Su Windows 11 le finestre posizionate ora riempiono esattamente il loro spazio, senza una sottile fessura ai bordi dello schermo o tra due finestre."
+  ],
+  "ja": [
+    "Windows 11 で、配置したウィンドウが割り当てられた領域にぴったり収まり、画面の端やウィンドウ同士の間に細いすき間ができなくなりました。"
+  ],
+  "ko": [
+    "Windows 11에서 배치한 창이 이제 영역을 정확히 채우며, 화면 가장자리나 두 창 사이에 얇은 틈이 생기지 않습니다."
+  ],
+  "pl": [
+    "W Windows 11 rozmieszczone okna wypełniają teraz dokładnie swój obszar, bez cienkiej szczeliny przy krawędziach ekranu ani między dwoma oknami."
+  ],
+  "pt": [
+    "No Windows 11, as janelas encaixadas agora preenchem exatamente seu espaço, sem uma fresta fina nas bordas da tela ou entre duas janelas."
+  ],
+  "ru": [
+    "В Windows 11 размещённые окна теперь точно заполняют свою область, без тонкого зазора у краёв экрана и между двумя окнами."
+  ],
+  "uk": [
+    "У Windows 11 розміщені вікна тепер точно заповнюють свою область, без тонкої щілини біля країв екрана чи між двома вікнами."
+  ],
+  "zh": [
+    "在 Windows 11 上，排列好的窗口现在会正好填满其区域，屏幕边缘和两个窗口之间不再有细缝。"
+  ]
+}
