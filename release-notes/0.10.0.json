@@ -1,0 +1,52 @@
+{
+  "version": "0.10.0",
+  "date": "2026-12-21",
+  "de": [
+    "Bevor du aktualisierst, zeigt Wrecktangle jetzt unter „Info“, was in jeder Version seit deiner neu ist.",
+    "Ein Klick auf den Hinweis zu einer neuen Version öffnet jetzt diese Liste, statt das Update sofort zu starten."
+  ],
+  "en": [
+    "Before you update, Wrecktangle now shows what’s new in every version since yours, on the About tab.",
+    "Clicking the notification about a new version now opens that list, instead of starting the update right away."
+  ],
+  "es": [
+    "Antes de actualizar, Wrecktangle ahora muestra las novedades de cada versión desde la tuya, en la pestaña Acerca de.",
+    "Al hacer clic en el aviso de una nueva versión ahora se abre esa lista, en lugar de empezar la actualización de inmediato."
+  ],
+  "fr": [
+    "Avant la mise à jour, Wrecktangle affiche désormais les nouveautés de chaque version depuis la vôtre, dans l’onglet « À propos ».",
+    "Cliquer sur la notification d’une nouvelle version ouvre désormais cette liste, au lieu de lancer la mise à jour tout de suite."
+  ],
+  "it": [
+    "Prima di aggiornare, Wrecktangle ora mostra le novità di ogni versione successiva alla tua, nella scheda Informazioni.",
+    "Facendo clic sulla notifica di una nuova versione ora si apre questo elenco, invece di avviare subito l’aggiornamento."
+  ],
+  "ja": [
+    "アップデートする前に、お使いのバージョン以降の各バージョンの変更点が「このアプリについて」に表示されるようになりました。",
+    "新しいバージョンの通知をクリックすると、すぐにアップデートを始める代わりに、この一覧が開くようになりました。"
+  ],
+  "ko": [
+    "이제 업데이트하기 전에 사용 중인 버전 이후 모든 버전의 새로운 내용을 ‘정보’ 탭에서 보여 줍니다.",
+    "새 버전 알림을 클릭하면 바로 업데이트를 시작하지 않고 이 목록을 엽니다."
+  ],
+  "pl": [
+    "Przed uaktualnieniem Wrecktangle pokazuje teraz na karcie Informacje nowości w każdej wersji od tej, którą masz.",
+    "Kliknięcie powiadomienia o nowej wersji otwiera teraz tę listę, zamiast od razu zaczynać uaktualnianie."
+  ],
+  "pt": [
+    "Antes de atualizar, o Wrecktangle agora mostra as novidades de cada versão desde a sua, na aba Sobre.",
+    "Clicar no aviso de uma nova versão agora abre essa lista, em vez de começar a atualização na hora."
+  ],
+  "ru": [
+    "Перед обновлением Wrecktangle теперь показывает на вкладке «О программе», что нового в каждой версии после вашей.",
+    "Нажатие на уведомление о новой версии теперь открывает этот список, а не сразу запускает обновление."
+  ],
+  "uk": [
+    "Перед оновленням Wrecktangle тепер показує на вкладці «Про застосунок», що нового в кожній версії після вашої.",
+    "Натискання на сповіщення про нову версію тепер відкриває цей список, а не одразу запускає оновлення."
+  ],
+  "zh": [
+    "现在，更新前 Wrecktangle 会在“关于”中列出你当前版本之后每个版本的新内容。",
+    "点击新版本通知时，现在会打开这份列表，而不是立即开始更新。"
+  ]
+}

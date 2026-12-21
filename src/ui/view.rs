@@ -7,6 +7,7 @@ use super::palette::{Palette, Rgba};
 use super::{IconGeometry, IconGlyph, IconShape, Rect, Scroll, Snap, layout_icon};
 use crate::lang;
 use crate::theme::Theme;
+use crate::update::ReleaseNote;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Page {
@@ -70,6 +71,8 @@ pub struct Model {
     /// The update installs itself; otherwise its button opens the download.
     pub update_installable: bool,
     pub update_busy: bool,
+    /// What's new in each version the update brings, newest first.
+    pub update_notes: Vec<ReleaseNote>,
     pub about_version: String,
 }
 
@@ -953,11 +956,18 @@ enum Block<T> {
     Buttons(Vec<(ButtonSize<T>, Target, bool, bool)>),
     Links(Option<Shaped<T>>, Shaped<T>, Link),
     Line,
+    /// A version in the update's notes, and its date.
+    NoteVersion(Shaped<T>, Option<Shaped<T>>),
+    /// One line of its notes, wrapped beside its bullet.
+    NoteLine(Shaped<T>, Shaped<T>),
 }
 
 // As the macOS apps' About, and WeeJ's.
 const LOGO_SIZE: f32 = 96.0;
 const ABOUT_SPACING: f32 = 6.0;
+/// The update's notes read as one left aligned column in the middle.
+const NOTES_WIDTH: f32 = 440.0;
+const BULLET_INDENT: f32 = 14.0;
 
 fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport_h: f32) -> f32 {
     let w = (width - 2.0 * PAGE_PADDING).max(0.0);
@@ -998,6 +1008,21 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
             w,
             Wrap::WordsCentered,
         )));
+    }
+    // Before updating, what's new in each version since this one.
+    let notes_w = w.min(NOTES_WIDTH);
+    for note in &model.update_notes {
+        blocks.push(Block::Gap(14.0));
+        let version = lang::format("about.version", &[("version", &note.version)]);
+        let version = b.shape(&version, SECTION, notes_w, Wrap::Ellipsis);
+        let date =
+            (!note.date.is_empty()).then(|| b.shape(&note.date, SMALL, f32::MAX, Wrap::Line));
+        blocks.push(Block::NoteVersion(version, date));
+        for line in &note.lines {
+            let bullet = b.shape("\u{2022}", BODY, f32::MAX, Wrap::Line);
+            let line = b.shape(line, BODY, notes_w - BULLET_INDENT, Wrap::Words);
+            blocks.push(Block::NoteLine(bullet, line));
+        }
     }
     blocks.extend([
         Block::Gap(14.0),
@@ -1043,7 +1068,12 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
         Block::Buttons(buttons) => buttons.iter().map(|b| b.0.h).fold(0.0, f32::max),
         Block::Links(lead, text, _) => lead.as_ref().map_or(text.h, |l| l.h.max(text.h)),
         Block::Line => hair,
+        Block::NoteVersion(version, date) => {
+            date.as_ref().map_or(version.h, |d| d.h.max(version.h))
+        }
+        Block::NoteLine(bullet, line) => bullet.h.max(line.h),
     };
+    let notes_x = (width - notes_w) / 2.0;
     let total = 2.0 * PAGE_PADDING
         + placed
             .iter()
@@ -1099,6 +1129,17 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
             }
             Block::Line => {
                 b.divider(PAGE_PADDING, y, w);
+            }
+            Block::NoteVersion(version, date) => {
+                b.text(&version, notes_x, y, Ink::Foreground);
+                if let Some(date) = &date {
+                    let x = notes_x + version.w + 8.0;
+                    b.text(date, x, y + version.h - date.h, Ink::Secondary);
+                }
+            }
+            Block::NoteLine(bullet, line) => {
+                b.text(&bullet, notes_x, y, Ink::Secondary);
+                b.text(&line, notes_x + BULLET_INDENT, y, Ink::Foreground);
             }
         }
         y += h;
@@ -2031,6 +2072,48 @@ mod tests {
         assert!(order.contains(&(Target::Size(1), true)));
         m.page = Page::About;
         assert!(lay(&m).focus_order().contains(&(Target::CheckNow, false)));
+    }
+
+    #[test]
+    fn an_update_lists_whats_new_under_its_button() {
+        let mut m = model();
+        m.page = Page::About;
+        m.update_available = true;
+        let note = |version: &str, date: &str, lines: &[&str]| ReleaseNote {
+            version: version.to_string(),
+            date: date.to_string(),
+            lines: lines.iter().map(|line| line.to_string()).collect(),
+        };
+        m.update_notes = vec![
+            note("9.2.0", "2027-01-10", &["Two"]),
+            note("9.1.0", "", &["One", "One more"]),
+        ];
+        let layout = lay(&m);
+        let at = |text: &str| {
+            layout
+                .content
+                .iter()
+                .find_map(|item| match item {
+                    Item::Text { text: t, x, y, .. } if t == text => Some((*x, *y)),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{text} is not on the page"))
+        };
+        let version = |v: &str| at(&lang::format("about.version", &[("version", v)]));
+        let ys = [
+            layout.content_rect(Target::Update).unwrap().bottom(),
+            version("9.2.0").1,
+            at("Two").1,
+            version("9.1.0").1,
+            at("One").1,
+            at("One more").1,
+            layout.content_rect(Target::Link(Link::Website)).unwrap().y,
+        ];
+        assert!(ys.is_sorted_by(|a, b| a < b), "{ys:?}");
+        assert!(at("2027-01-10").0 > version("9.2.0").0);
+        // The lines share one column, beside their bullets.
+        assert_eq!(at("One").0, at("Two").0);
+        assert!(at("One").0 > version("9.1.0").0);
     }
 
     #[test]

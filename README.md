@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zolferfigueiredo/wrecktangle/releases/latest"><img src="https://img.shields.io/badge/release-v0.9.0-blue" alt="Latest release"></a>
+  <a href="https://github.com/zolferfigueiredo/wrecktangle/releases/latest"><img src="https://img.shields.io/badge/release-v0.10.0-blue" alt="Latest release"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-2024%20edition-orange" alt="Rust 2024 edition"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x86%20%7C%20x64)-blue" alt="Windows 10 or 11, 32-bit or 64-bit">
   <img src="https://img.shields.io/badge/Platform-Linux%20(X11%2C%20Xfce)-blue" alt="Linux with X11, tested on Xfce">
@@ -36,7 +36,7 @@
 
 ### On Windows
 
-1. [Download the installer](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.9.0/Wrecktangle-0.9.0-x64-setup.exe)
+1. [Download the installer](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.10.0/Wrecktangle-0.10.0-x64-setup.exe)
    and run it. It installs for your user only, into
    `%LOCALAPPDATA%\Programs\Wrecktangle`, and never asks for admin rights. It
    isn't code signed yet, so if Windows SmartScreen says it protected your PC,
@@ -46,14 +46,14 @@
 3. Press Ctrl+Alt+Left. The focused window fills the left half of its screen.
    Press it again for two thirds, and again for three quarters.
 
-Or take the [portable zip](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.9.0/Wrecktangle-0.9.0-x64.zip):
+Or take the [portable zip](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.10.0/Wrecktangle-0.10.0-x64.zip):
 put `wrecktangle.exe` somewhere permanent, run it from there, and turn on
 **Launch at startup** from the tray menu.
 
 You need Windows 10 or 11. The links above are for 64-bit Windows; on 32-bit
 Windows, take the
-[32-bit installer](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.9.0/Wrecktangle-0.9.0-x86-setup.exe)
-or [32-bit zip](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.9.0/Wrecktangle-0.9.0-x86.zip)
+[32-bit installer](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.10.0/Wrecktangle-0.10.0-x86-setup.exe)
+or [32-bit zip](https://github.com/zolferfigueiredo/wrecktangle/releases/download/v0.10.0/Wrecktangle-0.10.0-x86.zip)
 instead. Uninstall it from Apps in Windows Settings.
 
 ### On Linux
@@ -213,12 +213,17 @@ then every 24 hours. When a newer version exists:
 - The installed Windows copy downloads the new installer, checks it against
   the release's `SHA256SUMS`, runs it and starts again, while **Install
   updates automatically** is on. Otherwise, and for the portable copy, a
-  notification links to the installer.
-- On Linux, clicking the notification downloads the same kind of file you
-  installed from, for your processor: the `.deb`, the `.rpm`, the AppImage,
-  or the `.tar.gz` for a copy in `~/.local`. Install it the same way. A
-  copy that runs from anywhere else, such as a build, opens the release
-  page.
+  notification says so. Clicking it opens About, which lists what's new in
+  each version since yours, in the app's language, above **Update now**
+  (or **Download**, which opens the installer).
+- On Linux, the notification opens the same list, and **Download** there
+  downloads the same kind of file you installed from, for your processor:
+  the `.deb`, the `.rpm`, the AppImage, or the `.tar.gz` for a copy in
+  `~/.local`. Install it the same way. A copy that runs from anywhere else,
+  such as a build, opens the release page.
+
+The list comes from the new release's `latest.json`, downloaded from
+`github.com` after the check finds it.
 
 **Betas.** A beta, a version such as 0.9.0-beta.1, asks for every release,
 so it hears about newer betas and releases. Every other copy asks only for
@@ -308,10 +313,16 @@ cloning:
 git config core.hooksPath .githooks
 ```
 
+**Release notes.** Each version's notes are `release-notes/<version>.json`:
+its `version`, its `date` and, for each of the 12 languages, the same lines
+saying what changed. Write it in the pull request that changes the app; CI
+fails while the version in `Cargo.toml` has none.
+
 **Release.** It takes two steps; `release.bat` needs git, `gh` signed in and
 cargo, and `-DryRun` shows what it would do:
 
-1. `release.bat 0.4.1` opens a pull request into `dev` that bumps the version
+1. `release.bat 0.4.1`, once `release-notes/0.4.1.json` is on `dev`, opens a
+   pull request into `dev` that bumps the version
    to 0.4.1 in `Cargo.toml`, `Cargo.lock`, and this README's release badge and
    download links (CI fails while they differ).
 2. Once that is merged, merge `dev` into `main`. The Release workflow sees a
@@ -330,7 +341,7 @@ workflow checks it against `Cargo.toml` and refuses one that isn't on `main`.
 Either way it runs the tests and builds `wrecktangle.exe` for 64-bit and
 32-bit Windows on a Windows runner with MSVC, packs each into a zip and an
 Inno Setup installer, and publishes a GitHub release named
-"Wrecktangle <version>" with:
+"Wrecktangle <version>", whose text is the English notes, with:
 
 - `Wrecktangle-<version>-x64-setup.exe` and `Wrecktangle-<version>-x64.zip`
   (64-bit)
@@ -342,14 +353,16 @@ Inno Setup installer, and publishes a GitHub release named
   `packaging/linux/nfpm.yaml`), `Wrecktangle-<version>-x86_64.AppImage`
   (appimagetool) and `Wrecktangle-<version>-x86_64-linux.tar.gz`, and the
   same four for `arm64` and `aarch64`
-- `SHA256SUMS` for every file, and `latest.json` with the version and the
-  Windows zips' SHA-256
+- `SHA256SUMS` for every file, and `latest.json` with the version, the
+  Windows zips' SHA-256 and the notes of the newest 20 versions (betas only
+  in a beta), which the app shows before an update
 
 Running the workflow by hand, or a pull request that changes it or
 `installer/`, builds the same files without publishing and uploads them as a
 workflow artifact.
 
 **CI** checks every pull request on Linux, cross-compiling for Windows:
+every file in `release-notes/` and that this version has one,
 `cargo fmt --check`, `cargo test`, Clippy with warnings as errors for Linux
 and both Windows architectures, and release builds uploaded as workflow
 artifacts, `Wrecktangle-<version>-x64.exe` and `Wrecktangle-<version>-x86_64-linux`.

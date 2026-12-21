@@ -18,7 +18,7 @@ const INTERFACE: &str = "org.freedesktop.Notifications";
 
 static CONNECTION: OnceLock<Option<Connection>> = OnceLock::new();
 // Clicking a notification reports its id, so only a click on the update
-// notification opens the release page.
+// notification opens About with the update's notes.
 static UPDATE_ID: AtomicU32 = AtomicU32::new(0);
 
 fn connection() -> Option<&'static Connection> {
@@ -81,7 +81,8 @@ pub fn notify(message: &str) {
     let _ = send(message, &[]);
 }
 
-/// A notification that opens the new release when clicked.
+/// A notification that opens About, with what's new and the download, when
+/// clicked.
 pub fn notify_update(message: &str) {
     let label = lang::t("button.download");
     if let Some(id) = send(message, &["default", &label]) {

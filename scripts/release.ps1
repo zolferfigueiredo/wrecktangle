@@ -2,7 +2,8 @@
 #
 #   release.bat 0.4.1   Opens a pull request into dev that bumps the version to
 #                       0.4.1 (Cargo.toml, Cargo.lock, the README badge and
-#                       links). Merging dev into main then publishes it: the
+#                       links), once release-notes/0.4.1.json is on dev.
+#                       Merging dev into main then publishes it: the
 #                       Release workflow releases any version on main that
 #                       has no release yet. A pre-release such as
 #                       0.9.0-beta.2 leaves the README on the latest release
@@ -129,6 +130,10 @@ function New-Bump([string]$Next) {
     # The README keeps pointing at the latest release while a beta is out.
     $preRelease = Test-PreRelease $Next
     if (Test-Tag "v$Next") { Fail "v$Next is already released." }
+    # CI and the Release workflow refuse a version without its notes, which
+    # About shows before an update and the release shows in English.
+    & git cat-file -e "origin/dev:release-notes/$Next.json" *> $null
+    if ($LASTEXITCODE -ne 0) { Fail "release-notes/$Next.json isn't on dev yet: merge what changed in $Next, in every language, first." }
     $branch = "chore/bump-$Next"
     & git ls-remote --exit-code --heads origin $branch *> $null
     if ($LASTEXITCODE -eq 0) { Fail "The branch $branch already exists on GitHub; its pull request may be open already." }

@@ -169,7 +169,7 @@ fn handle_message(message: Message) -> bool {
                 notify_update_available();
             }
         }
-        Message::UpdateClicked => update::install(),
+        Message::UpdateClicked => settings::open_about(),
         Message::UpdateTimer { startup } => {
             let config = current_config();
             if config.check_updates

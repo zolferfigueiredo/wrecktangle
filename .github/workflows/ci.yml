@@ -31,6 +31,18 @@ jobs:
             echo "$stale" >&2
             exit 1
           fi
+      # About shows them before an update, and the Release workflow won't
+      # publish a version without its own. 8211 and 8212 are the en and em dash.
+      - name: Every version has its release notes, in every language
+        run: |
+          [ -f "release-notes/$V.json" ] || { echo "::error::release-notes/$V.json is missing: what changed in $V, in every language."; exit 1; }
+          for f in release-notes/*.json; do
+            jq -e --arg v "$(basename "$f" .json)" '. as $n | .version == $v and (.date // "" | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))
+              and (.en | length > 0) and all("de", "en", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "uk", "zh";
+                $n[.] | type == "array" and length == ($n.en | length)
+                and all(.[]; type == "string" and (explode | any(. == 8211 or . == 8212) | not)))' "$f" >/dev/null ||
+              { echo "::error file=$f::needs \"version\" $(basename "$f" .json), a \"date\" like 2026-12-21, and as many lines in each of the 12 languages as in English, with no dashes."; exit 1; }
+          done
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 gcc-mingw-w64-i686
       - run: rustup toolchain install && rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
       - uses: Swatinem/rust-cache@v2.9.2

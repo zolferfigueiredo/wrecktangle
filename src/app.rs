@@ -254,15 +254,10 @@ fn notify_update_available(hwnd: HWND) {
         None => true,
     });
     if !already_told {
-        let key = if update::can_install() {
-            "notify.update_install"
-        } else {
-            "notify.update_available"
-        };
         tray::notify_update(
             hwnd,
             "Wrecktangle",
-            &lang::format(key, &[("version", &version)]),
+            &lang::format("notify.update_available", &[("version", &version)]),
         );
     }
 }

@@ -36,6 +36,12 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # What changed, one list of lines per language: About shows it
+          # before an update, and the release shows the English.
+          if [ ! -f "release-notes/$version.json" ]; then
+            echo "release-notes/$version.json is missing: what changed in $version, in every language." >&2
+            exit 1
+          fi
           publish=false
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             if [ "$GITHUB_REF_NAME" != "v$version" ]; then
@@ -110,10 +116,25 @@ jobs:
           }
 
       - name: Checksums and latest.json
+        # The update check shows the notes of each version after the running
+        # one from latest.json: the newest 20 in release-notes/, newest first,
+        # as sort -V orders a beta's "-" written "~". A release leaves the
+        # betas' notes out, a beta keeps them. The release's text is this
+        # version's English notes.
         run: |
           x64=$(sha256sum "dist/Wrecktangle-$V-x64.zip" | cut -d ' ' -f1)
           x86=$(sha256sum "dist/Wrecktangle-$V-x86.zip" | cut -d ' ' -f1)
-          printf '{"version":"%s","sha256":{"x64":"%s","x86":"%s"}}\n' "$V" "$x64" "$x86" > dist/latest.json
+          beta=false
+          case "$V" in *-*) beta=true ;; esac
+          files=()
+          for version in $(cd release-notes && printf '%s\n' *.json | sed 's/\.json$//;s/-/~/' | sort -rV | sed 's/~/-/'); do
+            case "$version" in *-*) [ "$beta" = true ] || continue ;; esac
+            files+=("release-notes/$version.json")
+            [ ${#files[@]} -lt 20 ] || break
+          done
+          jq -cn --arg version "$V" --arg x64 "$x64" --arg x86 "$x86" \
+            '{version: $version, sha256: {x64: $x64, x86: $x86}, notes: [inputs]}' "${files[@]}" > dist/latest.json
+          jq -r '.en[] | "- " + .' "release-notes/$V.json" > dist/notes.md
           (cd dist && sha256sum Wrecktangle-$V-x64.zip Wrecktangle-$V-x64-setup.exe \
             Wrecktangle-$V-x86.zip Wrecktangle-$V-x86-setup.exe > SHA256SUMS)
 
@@ -128,6 +149,7 @@ jobs:
             dist/Wrecktangle-${{ env.V }}-x86-setup.exe
             dist/Wrecktangle-${{ env.V }}-x86.zip
             dist/latest.json
+            dist/notes.md
             dist/SHA256SUMS
 
   linux:
@@ -260,5 +282,5 @@ jobs:
             dist/Wrecktangle-"$V"-* \
             "dist/latest.json" \
             "dist/SHA256SUMS" \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Wrecktangle $V" --generate-notes
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Wrecktangle $V" --notes-file dist/notes.md
           rm -rf dist

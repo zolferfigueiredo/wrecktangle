@@ -29,7 +29,7 @@ const ID_CHECK_UPDATES: u16 = 1004;
 
 thread_local! {
     // Clicking any balloon sends NIN_BALLOONUSERCLICK, so only the update
-    // balloon, when it is the last one shown, may open the download.
+    // balloon, when it is the last one shown, may open the update's notes.
     static UPDATE_BALLOON: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -128,7 +128,7 @@ pub fn handle_callback(hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
         }
         e if e == NIN_BALLOONUSERCLICK => {
             if UPDATE_BALLOON.with(|b| b.replace(false)) {
-                update::install();
+                settings::open_about();
             }
         }
         e if e == WM_CONTEXTMENU => {

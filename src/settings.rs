@@ -23,7 +23,7 @@ use crate::shortcut::{self, Shortcut};
 use crate::theme::{self, Theme};
 use crate::ui::model;
 use crate::ui::session::Command;
-use crate::ui::view::Row;
+use crate::ui::view::{Page, Row};
 use crate::{app, lang, startup, takeover, update, window_ops};
 
 const MOD_BIT_CTRL: isize = 0x1;
@@ -53,6 +53,12 @@ pub fn open() {
         refresh_all();
     }
     window::show();
+}
+
+/// Opens About, where an available update says what's new before its button.
+pub fn open_about() {
+    open();
+    run(Command::Page(Page::About));
 }
 
 /// Runs what the window asked for, once it has let go of its state.
