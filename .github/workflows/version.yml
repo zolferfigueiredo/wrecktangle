@@ -1,0 +1,83 @@
+# A pull request may not take the version below the current one: the higher of the base branch's version and the newest
+# GitHub release's tag, pre-releases included, compared as semantic versions. An equal version passes. It runs on every
+# pull request, whatever it changes, so main can require it.
+name: Version
+
+on:
+  pull_request:
+
+concurrency:  # a newer push to the same pull request replaces the run
+  group: version-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  floor:
+    name: Not below the current version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const versions = [
+              { file: 'Cargo.toml', pick: text => text.match(/^version = "([^"]+)"$/m)?.[1], releases: true },
+            ];
+
+            // Semantic versioning's order: 1.10.0 > 1.9.0 > 1.9.0-beta.10 > 1.9.0-beta.9.
+            const parse = version => {
+              const m = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(version ?? '');
+              return m && { core: [+m[1], +m[2], +(m[3] ?? 0)], pre: m[4]?.split('.') ?? [] };
+            };
+            const compare = (a, b) => {
+              const [x, y] = [parse(a), parse(b)];
+              for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
+              if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length;
+              for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+                const [p, q] = [x.pre[i], y.pre[i]];
+                if (p === q) continue;
+                const [pn, qn] = [/^\d+$/.test(p), /^\d+$/.test(q)];
+                if (pn && qn) return p - q;
+                if (pn !== qn) return pn ? -1 : 1;
+                return p < q ? -1 : 1;
+              }
+              return x.pre.length - y.pre.length;
+            };
+
+            const pr = context.payload.pull_request;
+            const read = async (file, pick, ref) => {
+              try {
+                const { data } = await github.rest.repos.getContent({ ...context.repo, path: file, ref });
+                return pick(Buffer.from(data.content, 'base64').toString());
+              } catch (error) {
+                if (error.status === 404) return undefined;
+                throw error;
+              }
+            };
+            const { data: releases } = await github.rest.repos.listReleases({ ...context.repo, per_page: 20 });
+            const newest = releases.filter(r => !r.draft).sort((a, b) => new Date(b.published_at) - new Date(a.published_at))[0];
+
+            for (const { file, pick, releases: released } of versions) {
+              const version = await read(file, pick, pr.head.sha);
+              if (!parse(version)) {
+                core.error(`${file} has no version this check can read (found ${version}).`, { file });
+                process.exitCode = 1;
+                continue;
+              }
+              const current = [[pr.base.ref, await read(file, pick, pr.base.ref)]];
+              if (released && newest) current.push([`release ${newest.tag_name}`, newest.tag_name.replace(/^\D*/, '')]);
+              const known = current.filter(([, v]) => parse(v));
+              if (!known.length) {
+                core.info(`${file}: ${version}, nothing to compare it with.`);
+                continue;
+              }
+              const [from, highest] = known.reduce((a, b) => (compare(b[1], a[1]) > 0 ? b : a));
+              if (compare(version, highest) < 0) {
+                core.error(`The version is ${version}, below the current ${highest} (${from}). It has to be ${highest} or higher.`, { file });
+                process.exitCode = 1;
+              } else {
+                core.info(`${file}: ${version}, not below ${highest} (${from}).`);
+              }
+            }
