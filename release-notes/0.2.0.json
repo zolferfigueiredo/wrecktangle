@@ -1,0 +1,88 @@
+{
+  "version": "0.2.0",
+  "date": "2026-10-05",
+  "de": [
+    "Erste Version: Verschiebe das aktive Fenster per Tastatur in eine Hälfte, eine Ecke oder die Mitte seines Bildschirms, maximiere es oder schick es auf einen anderen Bildschirm.",
+    "Drück einen Kurzbefehl erneut, um durch die Fenstergrößen zu springen, und wähle diese Größen in den Einstellungen mit Kontrollkästchen aus.",
+    "Ändere jeden Kurzbefehl in den Einstellungen. Sie nennen die App, die einen Kurzbefehl schon nutzt, und können Kurzbefehle übernehmen, die Windows für sich behält.",
+    "Die Einstellungen folgen dem hellen oder dunklen Design von Windows und sind in 12 Sprachen verfügbar.",
+    "Wrecktangle sucht nach neuen Versionen und sagt dir, wenn eine erschienen ist."
+  ],
+  "en": [
+    "First release: move the focused window to a half, a corner or the center of its screen, maximize it, or send it to another display, all from the keyboard.",
+    "Press a shortcut again to step through window sizes, and pick those sizes with check boxes in Settings.",
+    "Change any shortcut in Settings, which names the app that already uses a shortcut and can take over shortcuts Windows keeps for itself.",
+    "Settings follows the Windows light or dark theme and comes in 12 languages.",
+    "Wrecktangle checks for new versions and tells you when one is out."
+  ],
+  "es": [
+    "Primera versión: mueve la ventana activa a una mitad, una esquina o el centro de su pantalla, maximízala o envíala a otra pantalla, todo desde el teclado.",
+    "Pulsa de nuevo un atajo para pasar por los tamaños de ventana, y elige esos tamaños con casillas en Ajustes.",
+    "Cambia cualquier atajo en Ajustes, que indica qué app ya usa un atajo y puede quedarse con atajos que Windows reserva para sí.",
+    "Ajustes sigue el tema claro u oscuro de Windows y está en 12 idiomas.",
+    "Wrecktangle busca nuevas versiones y te avisa cuando sale una."
+  ],
+  "fr": [
+    "Première version : placez la fenêtre active dans une moitié, un coin ou au centre de son écran, agrandissez-la ou envoyez-la sur un autre écran, le tout au clavier.",
+    "Appuyez de nouveau sur un raccourci pour passer d’une taille de fenêtre à l’autre, et choisissez ces tailles avec des cases à cocher dans les Réglages.",
+    "Modifiez n’importe quel raccourci dans les Réglages, qui indiquent l’app qui utilise déjà un raccourci et peuvent reprendre ceux que Windows garde pour lui.",
+    "Les Réglages suivent le thème clair ou sombre de Windows et existent en 12 langues.",
+    "Wrecktangle recherche les nouvelles versions et vous prévient quand l’une d’elles sort."
+  ],
+  "it": [
+    "Prima versione: sposta la finestra attiva in una metà, in un angolo o al centro del suo schermo, ingrandiscila o mandala su un altro schermo, tutto dalla tastiera.",
+    "Premi di nuovo una scorciatoia per passare da una dimensione all’altra, e scegli queste dimensioni con le caselle nelle Impostazioni.",
+    "Cambia qualsiasi scorciatoia nelle Impostazioni, che indicano l’app che usa già una scorciatoia e possono prendere quelle che Windows tiene per sé.",
+    "Le Impostazioni seguono il tema chiaro o scuro di Windows e sono in 12 lingue.",
+    "Wrecktangle cerca nuove versioni e ti avvisa quando ne esce una."
+  ],
+  "ja": [
+    "最初のリリースです。アクティブなウィンドウを画面の半分、隅、中央に移動したり、最大化したり、別のディスプレイに送ったりする操作をすべてキーボードで行えます。",
+    "同じショートカットをもう一度押すとウィンドウのサイズが切り替わり、そのサイズは設定のチェックボックスで選べます。",
+    "設定ではどのショートカットも変更でき、すでにショートカットを使っているアプリの名前を表示し、Windows が使っているショートカットを引き継ぐこともできます。",
+    "設定は Windows のライトとダークのテーマに合わせて表示され、12 の言語に対応しています。",
+    "Wrecktangle は新しいバージョンを確認し、公開されると知らせます。"
+  ],
+  "ko": [
+    "첫 릴리스입니다. 키보드만으로 활성 창을 화면의 절반, 모서리, 가운데로 옮기거나 최대화하거나 다른 디스플레이로 보낼 수 있습니다.",
+    "단축키를 다시 누르면 창 크기가 차례로 바뀌며, 이 크기는 설정에서 체크박스로 고릅니다.",
+    "설정에서 모든 단축키를 바꿀 수 있으며, 이미 단축키를 쓰는 앱의 이름을 보여 주고 Windows가 쓰는 단축키도 가져올 수 있습니다.",
+    "설정은 Windows의 밝은 테마나 어두운 테마를 따르며 12개 언어로 제공됩니다.",
+    "Wrecktangle이 새 버전을 확인하고, 새 버전이 나오면 알려 줍니다."
+  ],
+  "pl": [
+    "Pierwsza wersja: przenoś aktywne okno do połowy, rogu lub na środek ekranu, maksymalizuj je albo wysyłaj na inny ekran, wszystko z klawiatury.",
+    "Naciśnij skrót ponownie, aby przejść przez kolejne rozmiary okna, i wybierz te rozmiary polami wyboru w Ustawieniach.",
+    "Zmień dowolny skrót w Ustawieniach, które podają aplikację używającą już skrótu i mogą przejąć skróty zarezerwowane przez Windows.",
+    "Ustawienia dopasowują się do jasnego lub ciemnego motywu Windows i są dostępne w 12 językach.",
+    "Wrecktangle sprawdza, czy są nowe wersje, i informuje, gdy pojawi się nowa."
+  ],
+  "pt": [
+    "Primeira versão: mova a janela ativa para uma metade, um canto ou o centro da tela, maximize-a ou envie-a para outra tela, tudo pelo teclado.",
+    "Pressione um atalho de novo para passar pelos tamanhos de janela, e escolha esses tamanhos com caixas de seleção nos Ajustes.",
+    "Mude qualquer atalho nos Ajustes, que mostram qual app já usa um atalho e podem assumir atalhos que o Windows reserva para si.",
+    "Os Ajustes seguem o tema claro ou escuro do Windows e estão em 12 idiomas.",
+    "O Wrecktangle procura novas versões e avisa quando sai uma."
+  ],
+  "ru": [
+    "Первая версия: перемещайте активное окно в половину, угол или центр экрана, разворачивайте его или отправляйте на другой экран, всё с клавиатуры.",
+    "Нажмите сочетание ещё раз, чтобы перебрать размеры окна; сами размеры выбираются флажками в настройках.",
+    "Меняйте любое сочетание в настройках: они называют приложение, которое уже использует сочетание, и могут перехватывать сочетания, которые Windows оставляет себе.",
+    "Настройки следуют светлой или тёмной теме Windows и доступны на 12 языках.",
+    "Wrecktangle проверяет новые версии и сообщает, когда выходит новая."
+  ],
+  "uk": [
+    "Перша версія: переміщуйте активне вікно в половину, кут або центр екрана, розгортайте його чи надсилайте на інший екран, усе з клавіатури.",
+    "Натисніть сполучення ще раз, щоб перебрати розміри вікна; самі розміри вибираються прапорцями в параметрах.",
+    "Змінюйте будь-яке сполучення в параметрах: вони називають застосунок, що вже використовує сполучення, і можуть перехоплювати сполучення, які Windows залишає собі.",
+    "Параметри дотримуються світлої або темної теми Windows і доступні 12 мовами.",
+    "Wrecktangle перевіряє нові версії й повідомляє, коли виходить нова."
+  ],
+  "zh": [
+    "首个版本：全用键盘把当前窗口移到屏幕的一半、角落或中央，最大化它，或把它送到另一个显示器。",
+    "再按一次快捷键可切换窗口尺寸，这些尺寸可在设置中用复选框选择。",
+    "可在设置中更改任何快捷键，设置会指出已在使用某个快捷键的应用，并能接管 Windows 自己保留的快捷键。",
+    "设置跟随 Windows 的浅色或深色主题，并提供 12 种语言。",
+    "Wrecktangle 会检查新版本，并在有新版本时通知你。"
+  ]
+}

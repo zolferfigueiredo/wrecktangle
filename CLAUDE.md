@@ -110,7 +110,7 @@ the Release workflow publishes `Wrecktangle-<version>-<arch>-setup.exe` and
 `Wrecktangle-<version>-<arch>.zip` for `x64` (64-bit) and `x86` (32-bit),
 plus `SHA256SUMS` and `latest.json`. Every version needs
 `release-notes/<version>.json` (CI, the Release workflow and `release.ps1`
-check it): `latest.json` carries the newest 20 of them, and the update check
+check it): `latest.json` carries all of them, and the update check
 reads the new release's `latest.json` (`update::release_notes`) to list
 what's new on About, which the update notification opens. The release text is
 the English lines. There are no unversioned copies. The

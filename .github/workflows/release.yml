@@ -117,7 +117,7 @@ jobs:
 
       - name: Checksums and latest.json
         # The update check shows the notes of each version after the running
-        # one from latest.json: the newest 20 in release-notes/, newest first,
+        # one from latest.json: every version in release-notes/, newest first,
         # as sort -V orders a beta's "-" written "~". A release leaves the
         # betas' notes out, a beta keeps them. The release's text is this
         # version's English notes.
@@ -130,7 +130,6 @@ jobs:
           for version in $(cd release-notes && printf '%s\n' *.json | sed 's/\.json$//;s/-/~/' | sort -rV | sed 's/~/-/'); do
             case "$version" in *-*) [ "$beta" = true ] || continue ;; esac
             files+=("release-notes/$version.json")
-            [ ${#files[@]} -lt 20 ] || break
           done
           jq -cn --arg version "$V" --arg x64 "$x64" --arg x86 "$x86" \
             '{version: $version, sha256: {x64: $x64, x86: $x86}, notes: [inputs]}' "${files[@]}" > dist/latest.json

@@ -354,8 +354,8 @@ Inno Setup installer, and publishes a GitHub release named
   (appimagetool) and `Wrecktangle-<version>-x86_64-linux.tar.gz`, and the
   same four for `arm64` and `aarch64`
 - `SHA256SUMS` for every file, and `latest.json` with the version, the
-  Windows zips' SHA-256 and the notes of the newest 20 versions (betas only
-  in a beta), which the app shows before an update
+  Windows zips' SHA-256 and the notes of every version (betas only in a
+  beta), which the app shows before an update
 
 Running the workflow by hand, or a pull request that changes it or
 `installer/`, builds the same files without publishing and uploads them as a

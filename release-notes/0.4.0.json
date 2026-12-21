@@ -1,0 +1,64 @@
+{
+  "version": "0.4.0",
+  "date": "2026-10-05",
+  "de": [
+    "Wrecktangle läuft jetzt auch auf 32-Bit-Windows, mit eigenem Setup und ZIP, und jede Kopie aktualisiert sich auf ihre eigene Variante.",
+    "Die Einstellungen öffnen sich hoch genug, um alle Kurzbefehle ohne Scrollen zu zeigen.",
+    "Der Link „Website“ unter „Info“ öffnet wrecktangle.zolfer.com."
+  ],
+  "en": [
+    "Wrecktangle now runs on 32-bit Windows too, with its own installer and zip, and each copy updates to its own kind.",
+    "Settings opens tall enough to show every shortcut without scrolling.",
+    "The Website link on About opens wrecktangle.zolfer.com."
+  ],
+  "es": [
+    "Wrecktangle ahora también funciona en Windows de 32 bits, con su propio instalador y zip, y cada copia se actualiza con la versión que le corresponde.",
+    "Ajustes se abre con altura suficiente para mostrar todos los atajos sin desplazarse.",
+    "El enlace Sitio web de Acerca de abre wrecktangle.zolfer.com."
+  ],
+  "fr": [
+    "Wrecktangle fonctionne désormais aussi sur Windows 32 bits, avec son propre installateur et son zip, et chaque copie se met à jour avec la version qui lui correspond.",
+    "Les Réglages s’ouvrent assez hauts pour afficher tous les raccourcis sans défilement.",
+    "Le lien « Site web » de l’onglet « À propos » ouvre wrecktangle.zolfer.com."
+  ],
+  "it": [
+    "Wrecktangle ora funziona anche su Windows a 32 bit, con il suo programma di installazione e il suo zip, e ogni copia si aggiorna alla versione adatta.",
+    "Le Impostazioni si aprono abbastanza alte da mostrare tutte le scorciatoie senza scorrere.",
+    "Il link Sito web in Informazioni apre wrecktangle.zolfer.com."
+  ],
+  "ja": [
+    "32 ビット版 Windows でも動くようになり、専用のインストーラーと zip が用意され、それぞれ同じ種類の版にアップデートされます。",
+    "設定は、すべてのショートカットをスクロールせずに表示できる高さで開くようになりました。",
+    "「このアプリについて」の Web サイトのリンクで wrecktangle.zolfer.com が開きます。"
+  ],
+  "ko": [
+    "이제 32비트 Windows에서도 실행되며, 전용 설치 프로그램과 zip이 있고 각 사본은 같은 종류로 업데이트됩니다.",
+    "설정 창이 모든 단축키를 스크롤 없이 보여 줄 만큼 높게 열립니다.",
+    "‘정보’의 웹사이트 링크가 wrecktangle.zolfer.com을 엽니다."
+  ],
+  "pl": [
+    "Wrecktangle działa teraz także w 32-bitowym Windows, z własnym instalatorem i plikiem zip, a każda kopia uaktualnia się do swojej wersji.",
+    "Ustawienia otwierają się na tyle wysokie, że widać wszystkie skróty bez przewijania.",
+    "Link Strona na karcie Informacje otwiera wrecktangle.zolfer.com."
+  ],
+  "pt": [
+    "O Wrecktangle agora também roda no Windows de 32 bits, com instalador e zip próprios, e cada cópia se atualiza para a versão do mesmo tipo.",
+    "Os Ajustes abrem altos o bastante para mostrar todos os atalhos sem rolar.",
+    "O link Site em Sobre abre wrecktangle.zolfer.com."
+  ],
+  "ru": [
+    "Wrecktangle теперь работает и в 32-битной Windows, со своим установщиком и zip, и каждая копия обновляется до своей версии.",
+    "Окно настроек открывается достаточно высоким, чтобы все сочетания были видны без прокрутки.",
+    "Ссылка «Сайт» на вкладке «О программе» открывает wrecktangle.zolfer.com."
+  ],
+  "uk": [
+    "Wrecktangle тепер працює й у 32-бітній Windows, зі своїм інсталятором і zip, і кожна копія оновлюється до своєї версії.",
+    "Вікно параметрів відкривається достатньо високим, щоб усі сполучення було видно без прокручування.",
+    "Посилання «Сайт» на вкладці «Про застосунок» відкриває wrecktangle.zolfer.com."
+  ],
+  "zh": [
+    "Wrecktangle 现在也能在 32 位 Windows 上运行，有自己的安装程序和 zip，每个副本都会更新到对应的版本。",
+    "设置窗口打开时足够高，无需滚动即可看到所有快捷键。",
+    "“关于”中的网站链接会打开 wrecktangle.zolfer.com。"
+  ]
+}

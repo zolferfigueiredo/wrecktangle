@@ -1,0 +1,52 @@
+{
+  "version": "0.3.0",
+  "date": "2026-10-05",
+  "de": [
+    "Wrecktangle ist jetzt viel kleiner, unter 1 MB statt fast 12 MB, bei gleichem Einstellungsfenster.",
+    "Neuer Schalter „Wrecktangle-Farben verwenden“ in den Einstellungen für gelbe Akzente wie im Logo."
+  ],
+  "en": [
+    "Wrecktangle is now much smaller, under 1 MB instead of almost 12 MB, with the same Settings window.",
+    "New Use Wrecktangle colors switch in Settings, for yellow highlights like the logo’s."
+  ],
+  "es": [
+    "Wrecktangle ahora es mucho más pequeño, menos de 1 MB en lugar de casi 12 MB, con la misma ventana de Ajustes.",
+    "Nuevo interruptor «Usar los colores de Wrecktangle» en Ajustes, para resaltados amarillos como los del logo."
+  ],
+  "fr": [
+    "Wrecktangle est désormais bien plus léger, moins de 1 Mo au lieu de près de 12 Mo, avec la même fenêtre de Réglages.",
+    "Nouvel interrupteur « Utiliser les couleurs de Wrecktangle » dans les Réglages, pour des touches de jaune comme sur le logo."
+  ],
+  "it": [
+    "Wrecktangle ora è molto più leggero, meno di 1 MB invece di quasi 12 MB, con la stessa finestra delle Impostazioni.",
+    "Nuovo interruttore “Usa i colori di Wrecktangle” nelle Impostazioni, per evidenziazioni gialle come nel logo."
+  ],
+  "ja": [
+    "Wrecktangle のサイズがほぼ 12 MB から 1 MB 未満へと大幅に小さくなりました。設定画面は変わりません。",
+    "設定に「Wrecktangle の配色を使う」スイッチを追加しました。ロゴと同じ黄色で強調表示します。"
+  ],
+  "ko": [
+    "Wrecktangle의 크기가 거의 12MB에서 1MB 미만으로 크게 줄었으며, 설정 창은 그대로입니다.",
+    "설정에 ‘Wrecktangle 색상 사용’ 스위치가 추가되어 로고처럼 노란색으로 강조할 수 있습니다."
+  ],
+  "pl": [
+    "Wrecktangle jest teraz dużo mniejszy, poniżej 1 MB zamiast prawie 12 MB, a okno Ustawień się nie zmienia.",
+    "Nowy przełącznik „Używaj kolorów Wrecktangle” w Ustawieniach daje żółte wyróżnienia jak w logo."
+  ],
+  "pt": [
+    "O Wrecktangle agora é bem menor, menos de 1 MB em vez de quase 12 MB, com a mesma janela de Ajustes.",
+    "Nova chave “Usar as cores do Wrecktangle” nos Ajustes, para destaques amarelos como os do logo."
+  ],
+  "ru": [
+    "Wrecktangle стал намного меньше: меньше 1 МБ вместо почти 12 МБ, а окно настроек осталось прежним.",
+    "Новый переключатель «Использовать цвета Wrecktangle» в настройках включает жёлтые акценты, как на логотипе."
+  ],
+  "uk": [
+    "Wrecktangle став набагато меншим: менше 1 МБ замість майже 12 МБ, а вікно параметрів залишилося таким самим.",
+    "Новий перемикач «Використовувати кольори Wrecktangle» у параметрах вмикає жовті акценти, як на логотипі."
+  ],
+  "zh": [
+    "Wrecktangle 体积大幅缩小，从近 12 MB 降到不足 1 MB，设置窗口保持不变。",
+    "设置中新增“使用 Wrecktangle 配色”开关，可使用与标志相同的黄色高亮。"
+  ]
+}

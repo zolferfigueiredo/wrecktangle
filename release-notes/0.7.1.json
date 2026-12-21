@@ -1,0 +1,40 @@
+{
+  "version": "0.7.1",
+  "date": "2026-11-03",
+  "de": [
+    "Das Schließen der Einstellungen gibt jetzt den Speicher frei, den sie belegt haben."
+  ],
+  "en": [
+    "Closing Settings now frees the memory it used."
+  ],
+  "es": [
+    "Cerrar Ajustes ahora libera la memoria que usaba."
+  ],
+  "fr": [
+    "Fermer les Réglages libère désormais la mémoire qu’ils utilisaient."
+  ],
+  "it": [
+    "Chiudere le Impostazioni ora libera la memoria che usavano."
+  ],
+  "ja": [
+    "設定を閉じると、使っていたメモリが解放されるようになりました。"
+  ],
+  "ko": [
+    "이제 설정을 닫으면 사용하던 메모리가 해제됩니다."
+  ],
+  "pl": [
+    "Zamknięcie Ustawień zwalnia teraz pamięć, której używały."
+  ],
+  "pt": [
+    "Fechar os Ajustes agora libera a memória que eles usavam."
+  ],
+  "ru": [
+    "Закрытие настроек теперь освобождает занятую ими память."
+  ],
+  "uk": [
+    "Закриття параметрів тепер звільняє пам’ять, яку вони займали."
+  ],
+  "zh": [
+    "关闭设置窗口现在会释放它占用的内存。"
+  ]
+}

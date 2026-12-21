@@ -1,0 +1,76 @@
+{
+  "version": "0.6.0",
+  "date": "2026-10-16",
+  "de": [
+    "Neue Seite „Info“ mit der Version, „Nach Updates suchen…“, der Website und einer Schaltfläche „Spendier mir einen Kaffee“.",
+    "„Allgemein“ beginnt jetzt mit dem Bereich „App“ mit Sprache, „Wrecktangle-Farben verwenden“ und beiden Update-Schaltern.",
+    "Das Setup kann jetzt eine Desktopverknüpfung anlegen.",
+    "Ist „Wrecktangle-Farben verwenden“ aus, nutzen die Einstellungen jetzt deine Windows-Akzentfarbe."
+  ],
+  "en": [
+    "A new About page with the version, Check for updates…, the website and a Buy me a coffee button.",
+    "General now opens with an App section that holds Language, Use Wrecktangle colors and both update switches.",
+    "Setup can now create a desktop shortcut.",
+    "With Use Wrecktangle colors off, Settings now uses your Windows accent color."
+  ],
+  "es": [
+    "Nueva página Acerca de con la versión, «Buscar actualizaciones…», el sitio web y un botón «Invítame a un café».",
+    "General ahora empieza con una sección Aplicación que reúne Idioma, «Usar los colores de Wrecktangle» y los dos interruptores de actualización.",
+    "El instalador ahora puede crear un acceso directo en el escritorio.",
+    "Con «Usar los colores de Wrecktangle» desactivado, Ajustes ahora usa tu color de énfasis de Windows."
+  ],
+  "fr": [
+    "Nouvelle page « À propos » avec la version, « Rechercher les mises à jour… », le site web et un bouton « Offrez-moi un café ».",
+    "« Général » commence désormais par une section « Application » avec la langue, « Utiliser les couleurs de Wrecktangle » et les deux interrupteurs de mise à jour.",
+    "L’installateur peut désormais créer un raccourci sur le bureau.",
+    "Quand « Utiliser les couleurs de Wrecktangle » est désactivé, les Réglages utilisent désormais votre couleur d’accentuation Windows."
+  ],
+  "it": [
+    "Nuova pagina Informazioni con la versione, “Cerca aggiornamenti…”, il sito web e un pulsante “Offrimi un caffè”.",
+    "Generali ora si apre con una sezione App che riunisce Lingua, “Usa i colori di Wrecktangle” e i due interruttori degli aggiornamenti.",
+    "Il programma di installazione ora può creare un collegamento sul desktop.",
+    "Con “Usa i colori di Wrecktangle” disattivato, le Impostazioni ora usano il tuo colore principale di Windows."
+  ],
+  "ja": [
+    "新しい「このアプリについて」ページに、バージョン、「アップデートを確認…」、Web サイト、「コーヒーをおごる」ボタンを配置しました。",
+    "「一般」の先頭に「アプリ」セクションができ、言語、「Wrecktangle の配色を使う」、2 つのアップデートのスイッチがまとまりました。",
+    "セットアップでデスクトップのショートカットを作成できるようになりました。",
+    "「Wrecktangle の配色を使う」がオフのとき、設定は Windows のアクセントカラーを使うようになりました。"
+  ],
+  "ko": [
+    "새 ‘정보’ 페이지에 버전, ‘업데이트 확인…’, 웹사이트, ‘커피 한 잔 사 주기’ 버튼이 있습니다.",
+    "‘일반’이 이제 언어, ‘Wrecktangle 색상 사용’, 두 업데이트 스위치를 모은 ‘앱’ 섹션으로 시작합니다.",
+    "설치 프로그램에서 바탕 화면 바로 가기를 만들 수 있습니다.",
+    "‘Wrecktangle 색상 사용’을 끄면 설정이 이제 Windows 강조 색을 사용합니다."
+  ],
+  "pl": [
+    "Nowa karta Informacje z wersją, „Sprawdź uaktualnienia…”, stroną i przyciskiem „Postaw mi kawę”.",
+    "Karta Ogólne zaczyna się teraz sekcją Aplikacja z językiem, „Używaj kolorów Wrecktangle” i oboma przełącznikami uaktualnień.",
+    "Instalator może teraz utworzyć skrót na pulpicie.",
+    "Gdy „Używaj kolorów Wrecktangle” jest wyłączone, Ustawienia używają teraz twojego koloru akcentu Windows."
+  ],
+  "pt": [
+    "Nova página Sobre com a versão, “Buscar atualizações…”, o site e um botão “Me pague um café”.",
+    "Geral agora começa com uma seção Aplicativo que reúne Idioma, “Usar as cores do Wrecktangle” e as duas chaves de atualização.",
+    "O instalador agora pode criar um atalho na área de trabalho.",
+    "Com “Usar as cores do Wrecktangle” desligado, os Ajustes agora usam sua cor de destaque do Windows."
+  ],
+  "ru": [
+    "Новая страница «О программе» с версией, кнопкой «Проверить обновления…», сайтом и кнопкой «Угостите меня кофе».",
+    "Раздел «Основные» теперь начинается с группы «Приложение»: язык, «Использовать цвета Wrecktangle» и оба переключателя обновлений.",
+    "Установщик теперь может создать ярлык на рабочем столе.",
+    "Когда «Использовать цвета Wrecktangle» выключено, настройки теперь используют ваш цвет акцента Windows."
+  ],
+  "uk": [
+    "Нова сторінка «Про застосунок» з версією, кнопкою «Перевірити оновлення…», сайтом і кнопкою «Пригостіть мене кавою».",
+    "Розділ «Загальні» тепер починається з групи «Застосунок»: мова, «Використовувати кольори Wrecktangle» і обидва перемикачі оновлень.",
+    "Інсталятор тепер може створити ярлик на робочому столі.",
+    "Коли «Використовувати кольори Wrecktangle» вимкнено, параметри тепер використовують ваш колір акценту Windows."
+  ],
+  "zh": [
+    "全新的“关于”页面，包含版本、“检查更新…”、网站和“请我喝杯咖啡”按钮。",
+    "“通用”现在以“应用”部分开头，其中有语言、“使用 Wrecktangle 配色”和两个更新开关。",
+    "安装程序现在可以创建桌面快捷方式。",
+    "关闭“使用 Wrecktangle 配色”时，设置现在使用你的 Windows 主题色。"
+  ]
+}

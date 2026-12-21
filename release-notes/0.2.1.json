@@ -1,0 +1,40 @@
+{
+  "version": "0.2.1",
+  "date": "2026-10-05",
+  "de": [
+    "Verbesserungen im Hintergrund; an der Bedienung von Wrecktangle ändert sich nichts."
+  ],
+  "en": [
+    "Behind-the-scenes improvements; nothing changes in how Wrecktangle works."
+  ],
+  "es": [
+    "Mejoras internas; nada cambia en cómo funciona Wrecktangle."
+  ],
+  "fr": [
+    "Améliorations en coulisses ; rien ne change dans le fonctionnement de Wrecktangle."
+  ],
+  "it": [
+    "Miglioramenti dietro le quinte; nulla cambia nel modo in cui funziona Wrecktangle."
+  ],
+  "ja": [
+    "内部的な改善です。Wrecktangle の使い方は変わりません。"
+  ],
+  "ko": [
+    "내부 개선 사항입니다. Wrecktangle을 사용하는 방식은 바뀌지 않습니다."
+  ],
+  "pl": [
+    "Ulepszenia pod maską; w działaniu Wrecktangle nic się nie zmienia."
+  ],
+  "pt": [
+    "Melhorias internas; nada muda no funcionamento do Wrecktangle."
+  ],
+  "ru": [
+    "Внутренние улучшения; в работе Wrecktangle ничего не меняется."
+  ],
+  "uk": [
+    "Внутрішні покращення; у роботі Wrecktangle нічого не змінюється."
+  ],
+  "zh": [
+    "幕后改进，Wrecktangle 的使用方式没有变化。"
+  ]
+}

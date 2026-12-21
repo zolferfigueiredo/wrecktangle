@@ -1,0 +1,40 @@
+{
+  "version": "0.9.0-beta.3",
+  "date": "2026-11-13",
+  "de": [
+    "Unter Linux lädt ein Update jetzt dieselbe Paketart, die du installiert hast, passend zu deinem Prozessor."
+  ],
+  "en": [
+    "On Linux, an update now downloads the same kind of package you installed, for your processor."
+  ],
+  "es": [
+    "En Linux, una actualización ahora descarga el mismo tipo de paquete que instalaste, para tu procesador."
+  ],
+  "fr": [
+    "Sous Linux, une mise à jour télécharge désormais le même type de paquet que celui que vous avez installé, pour votre processeur."
+  ],
+  "it": [
+    "Su Linux un aggiornamento ora scarica lo stesso tipo di pacchetto che hai installato, per il tuo processore."
+  ],
+  "ja": [
+    "Linux では、アップデート時にインストールしたものと同じ種類のパッケージを、お使いのプロセッサ向けにダウンロードするようになりました。"
+  ],
+  "ko": [
+    "Linux에서 업데이트할 때 이제 설치한 것과 같은 종류의 패키지를 프로세서에 맞게 내려받습니다."
+  ],
+  "pl": [
+    "W Linuksie uaktualnienie pobiera teraz pakiet tego samego rodzaju co zainstalowany, dla twojego procesora."
+  ],
+  "pt": [
+    "No Linux, a atualização agora baixa o mesmo tipo de pacote que você instalou, para o seu processador."
+  ],
+  "ru": [
+    "В Linux обновление теперь скачивает пакет того же вида, что вы установили, для вашего процессора."
+  ],
+  "uk": [
+    "У Linux оновлення тепер завантажує пакет того самого виду, що ви встановили, для вашого процесора."
+  ],
+  "zh": [
+    "在 Linux 上，更新现在会下载与你安装的同类软件包，并匹配你的处理器。"
+  ]
+}
