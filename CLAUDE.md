@@ -62,6 +62,9 @@ Rust.
   `TaskbarCreated` comes only once. `add_tray_icon` in `src/app.rs` therefore
   tries again on a timer until `tray::add` works; don't treat one failure as
   final.
+- The name and publisher Windows shows for the exe ("Wrecktangle" and
+  "zolfer.com" in Startup apps) are the version resource that `build.rs`
+  writes. Keep its texts like WeeJ's (`winres/winres.json` there).
 - A second start opens Settings in the running copy, except one that Windows
   makes at sign-in from a shortcut in a Startup folder
   (`startup::from_startup_folder`).
