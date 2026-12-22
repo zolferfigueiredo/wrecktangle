@@ -52,7 +52,12 @@ const DOWNLOAD_FAILED: &str = "the download failed";
 const BAD_CHECKSUM: &str = "the download was damaged";
 const INSTALLER_FAILED: &str = "the installer did not finish";
 const SUMS_NAME: &str = "SHA256SUMS";
-pub const AUTO_CHECK_INTERVAL_SECS: u64 = 24 * 60 * 60;
+const DAY_SECS: u64 = 24 * 60 * 60;
+/// How often the app looks whether an automatic check is due. Checking the
+/// time every hour, rather than waiting a whole day or week, keeps to the
+/// interval across sleep and right after it changes, and tries again within
+/// the hour after a check that could not connect.
+pub const AUTO_CHECK_POLL_SECS: u64 = 60 * 60;
 
 #[cfg(windows)]
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
@@ -98,6 +103,12 @@ static STATE: Mutex<State> = Mutex::new(State::Idle);
 /// The available release's latest.json, kept whole so its notes follow a
 /// change of language.
 static LATEST_JSON: Mutex<String> = Mutex::new(String::new());
+
+/// The notes of this version and those before it, gathered by build.rs, so
+/// they show after an update without asking the server again.
+const OWN_NOTES: &str = include_str!(concat!(env!("OUT_DIR"), "/release-notes.json"));
+/// The version this copy was before it was updated; empty when not known.
+static UPDATED_FROM: Mutex<String> = Mutex::new(String::new());
 
 pub fn current_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -180,10 +191,49 @@ fn failure_text(message: &str) -> String {
     lang::t(key)
 }
 
-/// A clock set back past the last check counts as due, so a wrong clock
-/// cannot suppress checks indefinitely.
-pub fn auto_check_due(last_check: u64, now: u64) -> bool {
-    last_check > now || now - last_check >= AUTO_CHECK_INTERVAL_SECS
+/// How often to look for a new release.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckInterval {
+    #[default]
+    Daily,
+    Weekly,
+}
+
+impl CheckInterval {
+    /// The value config.json holds.
+    pub fn code(self) -> &'static str {
+        match self {
+            CheckInterval::Daily => "daily",
+            CheckInterval::Weekly => "weekly",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<CheckInterval> {
+        [CheckInterval::Daily, CheckInterval::Weekly]
+            .into_iter()
+            .find(|interval| interval.code() == code)
+    }
+
+    fn secs(self) -> u64 {
+        match self {
+            CheckInterval::Daily => DAY_SECS,
+            CheckInterval::Weekly => 7 * DAY_SECS,
+        }
+    }
+}
+
+/// The tray menu's "Check automatically" choices, as (label key, interval);
+/// None is never.
+pub const AUTO_CHECK_CHOICES: [(&str, Option<CheckInterval>); 3] = [
+    ("tray.auto_daily", Some(CheckInterval::Daily)),
+    ("tray.auto_weekly", Some(CheckInterval::Weekly)),
+    ("tray.auto_never", None),
+];
+
+/// Whether an automatic check is due. A clock set back past the last check
+/// counts as due, so a wrong clock cannot suppress checks indefinitely.
+pub fn auto_check_due(interval: Option<CheckInterval>, last_check: u64, now: u64) -> bool {
+    interval.is_some_and(|interval| last_check > now || now - last_check >= interval.secs())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -398,12 +448,53 @@ pub fn release_notes(
     notes
 }
 
+fn language() -> &'static str {
+    lang::LANGUAGES[lang::current_index()].code
+}
+
 /// What's new in the available update since this version, in the app's
 /// language.
 pub fn notes(latest: &str) -> Vec<ReleaseNote> {
     let json = LATEST_JSON.lock().unwrap_or_else(PoisonError::into_inner);
-    let language = lang::LANGUAGES[lang::current_index()].code;
-    release_notes(&json, current_version(), latest, language)
+    release_notes(&json, current_version(), latest, language())
+}
+
+/// What an update from `from` to `to` brought: the notes since `from`, or
+/// only those of `to` when `from` isn't known. A release leaves out the
+/// betas before it, whose changes its own notes tell. As WeeJ does.
+fn notes_of_update(json: &str, from: &str, to: &str, language: &str) -> Vec<ReleaseNote> {
+    let known = is_newer(to, from);
+    let mut notes = release_notes(json, if known { from } else { "0.0.0" }, to, language);
+    notes.retain(|note| {
+        note.version == to || (known && (is_pre_release(to) || !is_pre_release(&note.version)))
+    });
+    notes
+}
+
+/// What's new since the version this copy was before its update.
+pub fn notes_since_update() -> Vec<ReleaseNote> {
+    let from = UPDATED_FROM.lock().unwrap_or_else(PoisonError::into_inner);
+    notes_of_update(OWN_NOTES, &from, current_version(), language())
+}
+
+/// Whether the app now running as `now` is an update of the `before` that
+/// ran last. `relaunched` is the installer saying so, which versions that
+/// did not write down theirs need.
+fn was_updated(before: &str, now: &str, relaunched: bool) -> bool {
+    relaunched || is_newer(now, before)
+}
+
+/// Writes down which version runs now; true the first time after an update.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn note_version(relaunched: bool) -> bool {
+    let before = crate::app::current_config().last_version;
+    let now = current_version();
+    if before != now {
+        crate::app::update_config(|config| config.last_version = now.to_string());
+    }
+    let updated = was_updated(&before, now, relaunched);
+    *UPDATED_FROM.lock().unwrap_or_else(PoisonError::into_inner) = before;
+    updated
 }
 
 /// The release file this copy updates from: the Windows installer for its
@@ -671,13 +762,26 @@ fn endpoint() -> Result<Url, String> {
 }
 
 #[cfg(any(windows, target_os = "linux"))]
-pub fn auto_enabled() -> bool {
-    crate::app::current_config().check_updates
+pub fn auto_check() -> Option<CheckInterval> {
+    let config = crate::app::current_config();
+    config.check_updates.then_some(config.check_interval)
 }
 
 #[cfg(any(windows, target_os = "linux"))]
 pub fn set_auto(enabled: bool) {
     crate::app::update_config(|config| config.check_updates = enabled);
+}
+
+/// Checks this often from now on, or never. Turned off, the interval stays
+/// for when the switch in Settings turns checking on again.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn set_auto_check(interval: Option<CheckInterval>) {
+    crate::app::update_config(|config| {
+        config.check_updates = interval.is_some();
+        if let Some(interval) = interval {
+            config.check_interval = interval;
+        }
+    });
 }
 
 #[cfg(windows)]
@@ -696,8 +800,11 @@ pub fn check_now() {
 }
 
 #[cfg(any(windows, target_os = "linux"))]
-pub fn check_auto() {
-    start_check(true);
+pub fn check_auto_if_due() {
+    let last_check = crate::app::current_config().last_update_check;
+    if auto_check_due(auto_check(), last_check, now_unix()) {
+        start_check(true);
+    }
 }
 
 /// Whether the available update can install itself: this is the installed
@@ -1550,6 +1657,52 @@ mod tests {
     }
 
     #[test]
+    fn an_update_shows_the_notes_since_the_version_it_was() {
+        let json = r#"{"notes": [
+            {"version": "0.9.0", "en": ["nine"]},
+            {"version": "0.10.0", "en": ["ten"]},
+            {"version": "0.11.0-beta.1", "en": ["beta"]},
+            {"version": "0.11.0", "en": ["eleven"], "it": ["undici"]},
+            {"version": "0.12.0", "en": ["later"]}
+        ]}"#;
+        for (from, to, want) in [
+            ("0.9.0", "0.11.0", vec!["0.11.0", "0.10.0"]),
+            // 0.10.0 and before never wrote down which version they were.
+            ("", "0.11.0", vec!["0.11.0"]),
+            ("0.10.0", "0.11.0-beta.1", vec!["0.11.0-beta.1"]),
+            ("0.11.0", "0.11.0", vec!["0.11.0"]),
+        ] {
+            let got: Vec<String> = notes_of_update(json, from, to, "it")
+                .into_iter()
+                .map(|note| note.version)
+                .collect();
+            assert_eq!(got, want, "from {from:?} to {to}");
+        }
+        assert_eq!(
+            notes_of_update(json, "0.10.0", "0.11.0", "it")[0].lines,
+            ["undici"]
+        );
+    }
+
+    #[test]
+    fn only_a_newer_version_than_the_last_is_an_update() {
+        assert!(was_updated("0.10.0", "0.11.0", false));
+        assert!(was_updated("", "0.11.0", true));
+        assert!(!was_updated("", "0.11.0", false), "a first start");
+        assert!(!was_updated("0.11.0", "0.11.0", false), "a restart");
+        assert!(!was_updated("0.12.0", "0.11.0", false), "an older version");
+    }
+
+    #[test]
+    fn this_versions_notes_come_with_the_app_in_every_language() {
+        for language in lang::LANGUAGES {
+            let notes = notes_of_update(OWN_NOTES, "", current_version(), language.code);
+            assert_eq!(notes.len(), 1, "{}", language.code);
+            assert!(!notes[0].lines.is_empty() && !notes[0].date.is_empty());
+        }
+    }
+
+    #[test]
     fn release_notes_are_the_versions_after_this_one() {
         let json = r#"{"version": "0.12.0", "notes": [
             {"version": "0.12.0", "date": "2027-01-10", "en": ["Twelve"], "fr": ["Douze"]},
@@ -1605,12 +1758,28 @@ mod tests {
     }
 
     #[test]
-    fn auto_check_is_due_after_a_day_or_when_the_clock_went_back() {
-        let day = AUTO_CHECK_INTERVAL_SECS;
-        assert!(auto_check_due(0, 1_000_000));
-        assert!(!auto_check_due(1_000_000, 1_000_000 + day - 1));
-        assert!(auto_check_due(1_000_000, 1_000_000 + day));
-        assert!(auto_check_due(2_000_000, 1_000_000));
+    fn auto_check_is_due_after_its_interval_or_when_the_clock_went_back() {
+        let last = 1_000_000;
+        for (interval, secs) in [
+            (CheckInterval::Daily, DAY_SECS),
+            (CheckInterval::Weekly, 7 * DAY_SECS),
+        ] {
+            let interval = Some(interval);
+            assert!(auto_check_due(interval, 0, 100 * DAY_SECS));
+            assert!(!auto_check_due(interval, last, last + secs - 1));
+            assert!(auto_check_due(interval, last, last + secs));
+            assert!(auto_check_due(interval, 2 * last, last));
+        }
+        assert!(!auto_check_due(None, 0, 100 * DAY_SECS));
+        assert!(!auto_check_due(None, 2 * last, last));
+    }
+
+    #[test]
+    fn check_interval_codes_round_trip() {
+        for interval in [CheckInterval::Daily, CheckInterval::Weekly] {
+            assert_eq!(CheckInterval::from_code(interval.code()), Some(interval));
+        }
+        assert_eq!(CheckInterval::from_code("never"), None);
     }
 
     #[test]

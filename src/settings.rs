@@ -1,6 +1,7 @@
 //! The Settings controller: keeps the window's model in sync with the
 //! config, runs what the window asks for, and records shortcuts with a
-//! low-level keyboard hook. The window itself is in `window`.
+//! low-level keyboard hook. Also opens the update window. The windows
+//! themselves are in `window`.
 
 mod gfx;
 mod window;
@@ -17,13 +18,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     UnhookWindowsHookEx, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
+use self::window::Kind;
 use crate::config::{self, Config};
 use crate::layout::Action;
 use crate::shortcut::{self, Shortcut};
 use crate::theme::{self, Theme};
-use crate::ui::model;
+use crate::ui::model::{self, Follow};
 use crate::ui::session::Command;
-use crate::ui::view::{Page, Row};
+use crate::ui::view::{Page, Row, UpdateScreen, UpdateStep};
 use crate::{app, lang, startup, takeover, update, window_ops};
 
 const MOD_BIT_CTRL: isize = 0x1;
@@ -46,19 +48,55 @@ thread_local! {
 }
 
 pub fn open() {
-    if !window::exists() && window::create().is_err() {
+    if !window::exists(Kind::Settings) && window::create().is_err() {
         return;
     }
     if !window::is_visible() {
         refresh_all();
     }
-    window::show();
+    window::show(Kind::Settings);
 }
 
-/// Opens About, where an available update says what's new before its button.
+/// Opens About, which says how the check for updates goes.
 pub fn open_about() {
     open();
     run(Command::Page(Page::About));
+}
+
+/// Opens the update window: what's new in the available update, and whether
+/// to get it now.
+pub fn open_update() {
+    match model::update_screen(&update::state()) {
+        Some(screen) => show_update_window(screen),
+        None => open_about(),
+    }
+}
+
+/// Opens the update window after an update, with what it brought.
+pub fn open_whats_new() {
+    show_update_window(model::updated_screen());
+}
+
+fn show_update_window(screen: UpdateScreen) {
+    if window::set_update_screen(screen, update::can_install()).is_ok() {
+        window::show(Kind::Update);
+    } else {
+        open_about();
+    }
+}
+
+/// Keeps an open update window at what the update is doing.
+fn follow_update() {
+    let Some(shown) = window::update_step() else {
+        return;
+    };
+    match model::follow_update(shown, &update::state()) {
+        Follow::Keep => {}
+        Follow::Show(screen) => {
+            let _ = window::set_update_screen(screen, update::can_install());
+        }
+        Follow::Close => window::close(Kind::Update),
+    }
 }
 
 /// Runs what the window asked for, once it has let go of its state.
@@ -98,14 +136,13 @@ fn run(command: Command) {
         Command::SetColors(on) => {
             app::update_config(|config| config.wrecktangle_colors = on);
             let on = app::current_config().wrecktangle_colors;
-            window::update(|m| m.wrecktangle_colors = on);
+            window::set_colors(on);
         }
         Command::ToggleSize(index) => on_size_toggled(index),
         Command::SetStartup(enable) => set_startup(enable),
         Command::SetAutoUpdate(enable) => {
             update::set_auto(enable);
-            let enabled = update::auto_enabled();
-            window::update(|m| m.auto_update = enabled);
+            show_switches();
         }
         Command::SetAutoInstall(enable) => {
             update::set_auto_install(enable);
@@ -123,7 +160,16 @@ fn run(command: Command) {
             update::check_now();
             on_update_state_changed();
         }
-        Command::Update => update::install(),
+        Command::Update => {
+            // A copy that can't install it opens the download in the browser.
+            let installs = update::can_install();
+            update::install();
+            if !installs {
+                window::close(Kind::Update);
+            }
+        }
+        Command::ShowUpdate => open_update(),
+        Command::Close => window::close(Kind::Update),
         Command::OpenUrl(url) => update::open_url(url),
     }
 }
@@ -135,8 +181,7 @@ fn on_close() {
 
 fn refresh_all() {
     show_sizes();
-    let startup = startup::is_enabled();
-    let auto_update = update::auto_enabled();
+    show_switches();
     let auto_install = update::auto_install_enabled();
     let language = lang::current_index();
     let config = app::current_config();
@@ -146,13 +191,28 @@ fn refresh_all() {
         m.wrecktangle_colors = config.wrecktangle_colors;
         m.block_windows_snap = config.block_windows_snap;
         m.displays = displays;
-        m.startup = startup;
-        m.auto_update = auto_update;
         m.auto_install = auto_install;
         m.language = language;
     });
     show_update_state();
     refresh_rows();
+}
+
+/// Launch at startup and the update checks, which the tray menu sets too.
+fn show_switches() {
+    let startup = startup::is_enabled();
+    let auto_check = update::auto_check();
+    window::update(|m| {
+        m.startup = startup;
+        m.auto_check = auto_check;
+    });
+}
+
+/// The tray menu changed a setting; an open Settings window follows.
+pub fn on_tray_choice() {
+    if window::exists(Kind::Settings) {
+        show_switches();
+    }
 }
 
 /// Screens were connected or removed; Display mode's row follows.
@@ -175,6 +235,10 @@ fn set_language(index: usize) {
     window::update(|m| m.language = index);
     window::language_changed();
     show_update_state();
+    if window::update_step() == Some(UpdateStep::Done) {
+        let _ = window::set_update_screen(model::updated_screen(), update::can_install());
+    }
+    follow_update();
 }
 
 fn set_theme(theme: Theme) {
@@ -192,11 +256,12 @@ fn show_update_state() {
     window::update(|m| model::show_update_state(m, &state, installable));
 }
 
-/// Refreshes the update row of an open Settings window.
+/// The open windows follow the update's state.
 pub fn on_update_state_changed() {
-    if window::exists() {
+    if window::exists(Kind::Settings) {
         show_update_state();
     }
+    follow_update();
 }
 
 fn shortcut_row(action: Action, hint: Option<&str>) -> Row {
@@ -245,8 +310,7 @@ fn set_startup(enable: bool) {
     if enable != startup::is_enabled() {
         let _ = startup::set_enabled(enable);
     }
-    let enabled = startup::is_enabled();
-    window::update(|m| m.startup = enabled);
+    show_switches();
 }
 
 // Applies and saves right away. A recording in progress ends first, because
@@ -254,13 +318,13 @@ fn set_startup(enable: bool) {
 fn commit(config: Config) {
     finish_recording(false);
     app::apply_new_config(config);
-    if window::exists() {
+    if window::exists(Kind::Settings) {
         refresh_rows();
     }
 }
 
 fn start_recording(index: usize) {
-    if !window::exists() || index >= Action::ALL.len() {
+    if !window::exists(Kind::Settings) || index >= Action::ALL.len() {
         return;
     }
     let previous = RECORDING.with(|r| r.replace(Some(index)));
@@ -277,7 +341,7 @@ fn start_recording(index: usize) {
 }
 
 fn cancel_recording() {
-    if finish_recording(true).is_some() && window::exists() {
+    if finish_recording(true).is_some() && window::exists(Kind::Settings) {
         refresh_rows();
     }
 }

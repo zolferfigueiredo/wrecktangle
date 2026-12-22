@@ -257,6 +257,78 @@ fn preferred_ui_languages() -> Vec<String> {
     }
 }
 
+/// The months as a date names them, in the languages that spell them out.
+fn months(code: &str) -> Option<[&'static str; 12]> {
+    let names = match code {
+        "de" => {
+            "Januar Februar März April Mai Juni Juli August September Oktober November Dezember"
+        }
+        "es" => {
+            "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+        }
+        "fr" => {
+            "janvier février mars avril mai juin juillet août septembre octobre novembre décembre"
+        }
+        "it" => {
+            "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre"
+        }
+        "pl" => {
+            "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia"
+        }
+        "pt" => {
+            "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"
+        }
+        "ru" => "января февраля марта апреля мая июня июля августа сентября октября ноября декабря",
+        "uk" => {
+            "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня"
+        }
+        "ja" | "ko" | "zh" => return None,
+        _ => {
+            "January February March April May June July August September October November December"
+        }
+    };
+    let mut months = [""; 12];
+    for (month, name) in months.iter_mut().zip(names.split(' ')) {
+        *month = name;
+    }
+    Some(months)
+}
+
+/// A date such as 2026-12-21 written out in `code`'s language, as WeeJ and
+/// the macOS apps show it; empty when it isn't one.
+fn long_date_in(code: &str, date: &str) -> String {
+    let mut parts = date.splitn(3, '-').map(|part| part.parse::<usize>().ok());
+    let (Some(Some(year)), Some(Some(month)), Some(Some(day))) =
+        (parts.next(), parts.next(), parts.next())
+    else {
+        return String::new();
+    };
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return String::new();
+    }
+    let Some(months) = months(code) else {
+        return match code {
+            "ko" => format!("{year}년 {month}월 {day}일"),
+            _ => format!("{year}年{month}月{day}日"),
+        };
+    };
+    let month = months[month - 1];
+    match code {
+        "de" => format!("{day}. {month} {year}"),
+        "es" | "pt" => format!("{day} de {month} de {year}"),
+        "fr" if day == 1 => format!("1er {month} {year}"),
+        "fr" | "it" | "pl" => format!("{day} {month} {year}"),
+        "ru" => format!("{day} {month} {year} г."),
+        "uk" => format!("{day} {month} {year} р."),
+        _ => format!("{month} {day}, {year}"),
+    }
+}
+
+/// A date such as 2026-12-21 written out in the app's language.
+pub fn long_date(date: &str) -> String {
+    long_date_in(LANGUAGES[current_index()].code, date)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -444,5 +516,38 @@ mod tests {
             pick_supported(&locale_tags([None, None, Some("uk_UA@euro"), Some("C")])),
             "uk"
         );
+    }
+
+    #[test]
+    fn dates_are_written_out_in_every_language() {
+        for (code, want) in [
+            ("de", "21. Dezember 2026"),
+            ("en", "December 21, 2026"),
+            ("es", "21 de diciembre de 2026"),
+            ("fr", "21 décembre 2026"),
+            ("it", "21 dicembre 2026"),
+            ("ja", "2026年12月21日"),
+            ("ko", "2026년 12월 21일"),
+            ("pl", "21 grudnia 2026"),
+            ("pt", "21 de dezembro de 2026"),
+            ("ru", "21 декабря 2026 г."),
+            ("uk", "21 грудня 2026 р."),
+            ("zh", "2026年12月21日"),
+        ] {
+            assert_eq!(long_date_in(code, "2026-12-21"), want);
+        }
+        assert_eq!(long_date_in("fr", "2026-05-01"), "1er mai 2026");
+        for language in LANGUAGES {
+            if let Some(months) = months(language.code) {
+                assert!(
+                    months.iter().all(|month| !month.is_empty()),
+                    "{}",
+                    language.code
+                );
+            }
+        }
+        for bad in ["", "2026", "2026-13-01", "2026-12-00", "soon"] {
+            assert_eq!(long_date_in("en", bad), "", "{bad}");
+        }
     }
 }

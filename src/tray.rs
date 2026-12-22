@@ -14,8 +14,8 @@ use windows::core::PCWSTR;
 // NIN_KEYSELECT = (NIN_SELECT | 0x1).
 const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, DestroyIcon, DestroyMenu, HICON, MF_CHECKED, MF_SEPARATOR,
-    MF_STRING, MF_UNCHECKED, PostMessageW, SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD,
+    AppendMenuW, CreatePopupMenu, DestroyIcon, DestroyMenu, HICON, HMENU, MF_CHECKED, MF_POPUP,
+    MF_SEPARATOR, MF_STRING, PostMessageW, SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD,
     TPM_RIGHTBUTTON, TrackPopupMenu, WM_CLOSE, WM_CONTEXTMENU, WM_NULL,
 };
 
@@ -26,11 +26,13 @@ const ID_SETTINGS: u16 = 1001;
 const ID_STARTUP: u16 = 1002;
 const ID_QUIT: u16 = 1003;
 const ID_CHECK_UPDATES: u16 = 1004;
+/// The first of the "Check automatically" choices; the rest follow it.
+const ID_AUTO_CHECK: u16 = 1101;
 
 thread_local! {
     // Clicking any balloon sends NIN_BALLOONUSERCLICK, so only the update
     // balloon, when it is the last one shown, may open the update's notes.
-    static UPDATE_BALLOON: Cell<bool> = const { Cell::new(false) };
+    static BALLOON_CLICK: Cell<Click> = const { Cell::new(Click::Nothing) };
 }
 
 fn to_wide(text: &str) -> Vec<u16> {
@@ -68,7 +70,8 @@ fn load_icon() -> HICON {
 }
 
 /// Adds the tray icon and switches it to version 4 so NIN_SELECT and
-/// WM_CONTEXTMENU replace the legacy mouse messages.
+/// WM_CONTEXTMENU replace the legacy mouse messages. Fails while there is no
+/// taskbar or it doesn't answer; calling again finishes what is missing.
 pub fn add(hwnd: HWND) -> windows::core::Result<()> {
     unsafe {
         let mut nid = base_nid(hwnd);
@@ -78,8 +81,13 @@ pub fn add(hwnd: HWND) -> windows::core::Result<()> {
         nid.hIcon = icon;
         nid.szTip = wide_buf("Wrecktangle");
 
+        // A busy taskbar can add the icon after the call has given up on it,
+        // and adding it again then fails. NIM_MODIFY works only on an icon
+        // that is there.
+        let added = Shell_NotifyIconW(NIM_ADD, &nid)
+            .ok()
+            .or_else(|_| Shell_NotifyIconW(NIM_MODIFY, &nid).ok());
         // The shell keeps its own copy; this runs again on every Explorer restart.
-        let added = Shell_NotifyIconW(NIM_ADD, &nid).ok();
         let _ = DestroyIcon(icon);
         added?;
         nid.Anonymous.uVersion = NOTIFYICON_VERSION_4;
@@ -95,17 +103,15 @@ pub fn remove(hwnd: HWND) {
     }
 }
 
-pub fn notify(hwnd: HWND, title: &str, message: &str) {
-    UPDATE_BALLOON.with(|b| b.set(false));
-    show_balloon(hwnd, title, message);
+/// What a click on a notification opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Click {
+    Nothing,
+    Update,
+    WhatsNew,
 }
 
-pub fn notify_update(hwnd: HWND, title: &str, message: &str) {
-    show_balloon(hwnd, title, message);
-    UPDATE_BALLOON.with(|b| b.set(true));
-}
-
-fn show_balloon(hwnd: HWND, title: &str, message: &str) {
+pub fn notify(hwnd: HWND, title: &str, message: &str, click: Click) {
     unsafe {
         let mut nid = base_nid(hwnd);
         nid.uFlags = NIF_INFO;
@@ -114,6 +120,7 @@ fn show_balloon(hwnd: HWND, title: &str, message: &str) {
         nid.dwInfoFlags = NIIF_INFO;
         let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
     }
+    BALLOON_CLICK.with(|c| c.set(click));
 }
 
 /// Dispatches the tray callback message. With NOTIFYICON_VERSION_4 the
@@ -126,11 +133,11 @@ pub fn handle_callback(hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
         e if e == NIN_SELECT || e == NIN_KEYSELECT => {
             settings::open();
         }
-        e if e == NIN_BALLOONUSERCLICK => {
-            if UPDATE_BALLOON.with(|b| b.replace(false)) {
-                settings::open_about();
-            }
-        }
+        e if e == NIN_BALLOONUSERCLICK => match BALLOON_CLICK.with(|c| c.replace(Click::Nothing)) {
+            Click::Nothing => {}
+            Click::Update => settings::open_update(),
+            Click::WhatsNew => settings::open_whats_new(),
+        },
         e if e == WM_CONTEXTMENU => {
             let x = (wparam.0 as u16) as i16 as i32;
             let y = ((wparam.0 >> 16) as u16) as i16 as i32;
@@ -140,42 +147,61 @@ pub fn handle_callback(hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
     }
 }
 
+unsafe fn append_item(menu: HMENU, id: u16, key: &str, checked: bool) {
+    let label = to_wide(&lang::t(key));
+    let flags = if checked {
+        MF_STRING | MF_CHECKED
+    } else {
+        MF_STRING
+    };
+    unsafe {
+        let _ = AppendMenuW(menu, flags, id as usize, PCWSTR(label.as_ptr()));
+    }
+}
+
+unsafe fn append_line(menu: HMENU) {
+    unsafe {
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+    }
+}
+
+/// "Check automatically" with its choices, the current one checked. The menu
+/// it is added to owns it.
+unsafe fn append_auto_check(menu: HMENU) {
+    unsafe {
+        let Ok(choices) = CreatePopupMenu() else {
+            return;
+        };
+        let current = update::auto_check();
+        for (id, (key, interval)) in (ID_AUTO_CHECK..).zip(update::AUTO_CHECK_CHOICES) {
+            append_item(choices, id, key, interval == current);
+        }
+        let label = to_wide(&lang::t("tray.auto_check"));
+        let added = AppendMenuW(
+            menu,
+            MF_STRING | MF_POPUP,
+            choices.0 as usize,
+            PCWSTR(label.as_ptr()),
+        );
+        if added.is_err() {
+            let _ = DestroyMenu(choices);
+        }
+    }
+}
+
 fn show_context_menu(hwnd: HWND, x: i32, y: i32) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else {
             return;
         };
-
-        let settings = to_wide(&lang::t("tray.settings"));
-        let check_updates = to_wide(&lang::t("tray.check_updates"));
-        let startup = to_wide(&lang::t("tray.startup"));
-        let quit = to_wide(&lang::t("tray.quit"));
-        let _ = AppendMenuW(
-            menu,
-            MF_STRING,
-            ID_SETTINGS as usize,
-            PCWSTR(settings.as_ptr()),
-        );
-        let _ = AppendMenuW(
-            menu,
-            MF_STRING,
-            ID_CHECK_UPDATES as usize,
-            PCWSTR(check_updates.as_ptr()),
-        );
-        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let startup_flags = if startup::is_enabled() {
-            MF_STRING | MF_CHECKED
-        } else {
-            MF_STRING | MF_UNCHECKED
-        };
-        let _ = AppendMenuW(
-            menu,
-            startup_flags,
-            ID_STARTUP as usize,
-            PCWSTR(startup.as_ptr()),
-        );
-        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, ID_QUIT as usize, PCWSTR(quit.as_ptr()));
+        append_item(menu, ID_SETTINGS, "tray.settings", false);
+        append_line(menu);
+        append_item(menu, ID_STARTUP, "tray.startup", startup::is_enabled());
+        append_line(menu);
+        append_item(menu, ID_CHECK_UPDATES, "tray.check_updates", false);
+        append_auto_check(menu);
+        append_line(menu);
+        append_item(menu, ID_QUIT, "tray.quit", false);
 
         // TrackPopupMenu needs the window in the foreground, or the menu can
         // fail to dismiss when the user clicks away.
@@ -197,17 +223,27 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32) {
         match cmd.0 as u16 {
             ID_SETTINGS => settings::open(),
             ID_CHECK_UPDATES => {
-                settings::open();
+                // An update that it finds opens the update window.
+                settings::open_about();
                 update::check_now();
                 settings::on_update_state_changed();
             }
             ID_STARTUP => {
                 let _ = startup::toggle();
+                settings::on_tray_choice();
             }
             ID_QUIT => {
                 let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
             }
-            _ => {}
+            id => {
+                let choice = id
+                    .checked_sub(ID_AUTO_CHECK)
+                    .and_then(|index| update::AUTO_CHECK_CHOICES.get(index as usize));
+                if let Some((_, interval)) = choice {
+                    update::set_auto_check(*interval);
+                    settings::on_tray_choice();
+                }
+            }
         }
     }
 }

@@ -11,6 +11,8 @@ use x11rb::errors::ReplyOrIdError;
 use x11rb::protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, Window};
 use x11rb::rust_connection::RustConnection;
 
+use crate::update::CheckInterval;
+
 x11rb::atom_manager! {
     pub Atoms: AtomsCookie {
         _GTK_FRAME_EXTENTS,
@@ -67,9 +69,16 @@ pub enum Message {
     Quit,
     CheckUpdates,
     ToggleStartup,
-    UpdateDone { auto: bool, checked_at: u64 },
+    /// Look for updates this often, or never.
+    SetAutoCheck(Option<CheckInterval>),
+    UpdateDone {
+        auto: bool,
+        checked_at: u64,
+    },
     UpdateClicked,
-    UpdateTimer { startup: bool },
+    /// A click on the notification after an update.
+    UpdatedClicked,
+    UpdateTimer,
 }
 
 impl Message {
@@ -87,7 +96,16 @@ impl Message {
                 0,
             ],
             Message::UpdateClicked => [6, 0, 0, 0, 0],
-            Message::UpdateTimer { startup } => [7, u32::from(startup), 0, 0, 0],
+            Message::UpdateTimer => [7, 0, 0, 0, 0],
+            Message::SetAutoCheck(interval) => {
+                let choice = match interval {
+                    None => 0,
+                    Some(CheckInterval::Daily) => 1,
+                    Some(CheckInterval::Weekly) => 2,
+                };
+                [8, choice, 0, 0, 0]
+            }
+            Message::UpdatedClicked => [9, 0, 0, 0, 0],
         }
     }
 
@@ -102,9 +120,14 @@ impl Message {
                 checked_at: (u64::from(data[2]) << 32) | u64::from(data[3]),
             },
             6 => Message::UpdateClicked,
-            7 => Message::UpdateTimer {
-                startup: data[1] != 0,
-            },
+            7 => Message::UpdateTimer,
+            8 => Message::SetAutoCheck(match data[1] {
+                0 => None,
+                1 => Some(CheckInterval::Daily),
+                2 => Some(CheckInterval::Weekly),
+                _ => return None,
+            }),
+            9 => Message::UpdatedClicked,
             _ => return None,
         })
     }
@@ -178,11 +201,14 @@ mod tests {
                 checked_at: 0,
             },
             Message::UpdateClicked,
-            Message::UpdateTimer { startup: true },
-            Message::UpdateTimer { startup: false },
+            Message::UpdateTimer,
+            Message::SetAutoCheck(None),
+            Message::SetAutoCheck(Some(CheckInterval::Daily)),
+            Message::SetAutoCheck(Some(CheckInterval::Weekly)),
         ] {
             assert_eq!(Message::decode(message.encode()), Some(message));
         }
         assert_eq!(Message::decode([99, 0, 0, 0, 0]), None);
+        assert_eq!(Message::decode([8, 3, 0, 0, 0]), None);
     }
 }
