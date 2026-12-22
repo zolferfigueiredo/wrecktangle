@@ -26,6 +26,7 @@ const ID_SETTINGS: u16 = 1001;
 const ID_STARTUP: u16 = 1002;
 const ID_QUIT: u16 = 1003;
 const ID_CHECK_UPDATES: u16 = 1004;
+const ID_ABOUT: u16 = 1005;
 /// The first of the "Check automatically" choices; the rest follow it.
 const ID_AUTO_CHECK: u16 = 1101;
 
@@ -198,6 +199,8 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32) {
         append_line(menu);
         append_item(menu, ID_STARTUP, "tray.startup", startup::is_enabled());
         append_line(menu);
+        append_item(menu, ID_ABOUT, "tray.about", false);
+        append_line(menu);
         append_item(menu, ID_CHECK_UPDATES, "tray.check_updates", false);
         append_auto_check(menu);
         append_line(menu);
@@ -222,6 +225,7 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32) {
 
         match cmd.0 as u16 {
             ID_SETTINGS => settings::open(),
+            ID_ABOUT => settings::open_about(),
             ID_CHECK_UPDATES => {
                 // An update that it finds opens the update window.
                 settings::open_about();
