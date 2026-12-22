@@ -7,6 +7,7 @@ use crate::lang;
 use crate::layout::Action;
 use crate::shortcut::{self, Shortcut};
 use crate::theme::Theme;
+use crate::update::CheckInterval;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ParseSizeError;
@@ -103,6 +104,11 @@ pub struct Shortcuts {
     pub next_display: Option<Shortcut>,
     pub previous_display: Option<Shortcut>,
     pub display_mode: Option<Shortcut>,
+    pub rotate_next: Option<Shortcut>,
+    pub rotate_0: Option<Shortcut>,
+    pub rotate_90: Option<Shortcut>,
+    pub rotate_180: Option<Shortcut>,
+    pub rotate_270: Option<Shortcut>,
 }
 
 impl Shortcuts {
@@ -121,6 +127,11 @@ impl Shortcuts {
             Action::NextDisplay => self.next_display,
             Action::PreviousDisplay => self.previous_display,
             Action::DisplayMode => self.display_mode,
+            Action::RotateNext => self.rotate_next,
+            Action::Rotate0 => self.rotate_0,
+            Action::Rotate90 => self.rotate_90,
+            Action::Rotate180 => self.rotate_180,
+            Action::Rotate270 => self.rotate_270,
         }
     }
 
@@ -139,6 +150,11 @@ impl Shortcuts {
             Action::NextDisplay => &mut self.next_display,
             Action::PreviousDisplay => &mut self.previous_display,
             Action::DisplayMode => &mut self.display_mode,
+            Action::RotateNext => &mut self.rotate_next,
+            Action::Rotate0 => &mut self.rotate_0,
+            Action::Rotate90 => &mut self.rotate_90,
+            Action::Rotate180 => &mut self.rotate_180,
+            Action::Rotate270 => &mut self.rotate_270,
         };
         *slot = value;
     }
@@ -153,8 +169,13 @@ pub struct Config {
     pub sizes: Vec<String>,
     pub shortcuts: Shortcuts,
     pub check_updates: bool,
+    /// How often to check while `check_updates` is on.
+    pub check_interval: CheckInterval,
     pub install_updates: bool,
     pub last_update_check: u64,
+    /// The version that ran last, to tell an update from a restart; empty
+    /// when it was one that did not write it down (0.10.0 or before).
+    pub last_version: String,
     pub language: String,
     pub theme: Theme,
     pub wrecktangle_colors: bool,
@@ -183,9 +204,13 @@ struct ConfigFile {
     #[serde(default)]
     check_updates: Option<bool>,
     #[serde(default)]
+    check_interval: Option<String>,
+    #[serde(default)]
     install_updates: Option<bool>,
     #[serde(default)]
     last_update_check: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<String>,
     #[serde(default)]
@@ -224,6 +249,16 @@ struct ShortcutsFile {
     previous_display: Option<String>,
     #[serde(default)]
     display_mode: Option<String>,
+    #[serde(default)]
+    rotate_next: Option<String>,
+    #[serde(default)]
+    rotate_0: Option<String>,
+    #[serde(default)]
+    rotate_90: Option<String>,
+    #[serde(default)]
+    rotate_180: Option<String>,
+    #[serde(default)]
+    rotate_270: Option<String>,
 }
 
 fn default_size_strings() -> Vec<String> {
@@ -267,14 +302,24 @@ fn resolve(file: ConfigFile) -> Option<Config> {
         next_display: resolve_shortcut(sf.next_display, "Ctrl+Alt+Win+Right")?,
         previous_display: resolve_shortcut(sf.previous_display, "Ctrl+Alt+Win+Left")?,
         display_mode: resolve_shortcut(sf.display_mode, "")?,
+        rotate_next: resolve_shortcut(sf.rotate_next, "")?,
+        rotate_0: resolve_shortcut(sf.rotate_0, "")?,
+        rotate_90: resolve_shortcut(sf.rotate_90, "")?,
+        rotate_180: resolve_shortcut(sf.rotate_180, "")?,
+        rotate_270: resolve_shortcut(sf.rotate_270, "")?,
     };
 
     Some(Config {
         sizes,
         shortcuts,
         check_updates: file.check_updates.unwrap_or(true),
+        check_interval: file
+            .check_interval
+            .and_then(|code| CheckInterval::from_code(&code))
+            .unwrap_or_default(),
         install_updates: file.install_updates.unwrap_or(true),
         last_update_check: file.last_update_check.unwrap_or(0),
+        last_version: file.last_version.unwrap_or_default(),
         language: file
             .language
             .filter(|code| lang::is_supported(code))
@@ -326,10 +371,17 @@ pub fn to_json_string(config: &Config) -> String {
             next_display: Some(format_opt(&config.shortcuts.next_display)),
             previous_display: Some(format_opt(&config.shortcuts.previous_display)),
             display_mode: Some(format_opt(&config.shortcuts.display_mode)),
+            rotate_next: Some(format_opt(&config.shortcuts.rotate_next)),
+            rotate_0: Some(format_opt(&config.shortcuts.rotate_0)),
+            rotate_90: Some(format_opt(&config.shortcuts.rotate_90)),
+            rotate_180: Some(format_opt(&config.shortcuts.rotate_180)),
+            rotate_270: Some(format_opt(&config.shortcuts.rotate_270)),
         }),
         check_updates: Some(config.check_updates),
+        check_interval: Some(config.check_interval.code().to_string()),
         install_updates: Some(config.install_updates),
         last_update_check: Some(config.last_update_check),
+        last_version: Some(config.last_version.clone()).filter(|version| !version.is_empty()),
         language: Some(config.language.clone()).filter(|code| !code.is_empty()),
         theme: Some(config.theme.code().to_string()),
         wrecktangle_colors: Some(config.wrecktangle_colors),
@@ -600,6 +652,27 @@ mod tests {
             shortcut::parse("Ctrl+Alt+Win+Left").ok()
         );
         assert_eq!(config.shortcuts.display_mode, None);
+        for action in Action::ALL {
+            let turns = action.rotation_after(0).is_some();
+            let unset = turns || action == Action::DisplayMode;
+            assert_eq!(config.shortcuts.get(action).is_none(), unset, "{action:?}");
+        }
+    }
+
+    #[test]
+    fn rotate_shortcuts_are_read_and_round_trip() {
+        let (config, source) = load_from_str(
+            r#"{"shortcuts": {"rotate_next": "Ctrl+Alt+R", "rotate_90": "Ctrl+Alt+9"}}"#,
+        );
+        assert_eq!(source, Source::Loaded);
+        let next = shortcut::parse("Ctrl+Alt+R").ok();
+        assert_eq!(config.shortcuts.get(Action::RotateNext), next);
+        assert_eq!(config.shortcuts.get(Action::Rotate0), None);
+
+        let json = to_json_string(&config);
+        assert!(json.contains(r#""rotate_90": "Ctrl+Alt+9""#), "{json}");
+        assert!(json.contains(r#""rotate_270": """#), "{json}");
+        assert_eq!(load_from_str(&json), (config, Source::Loaded));
     }
 
     #[test]
@@ -695,6 +768,29 @@ mod tests {
         let (reloaded, source) = load_from_str(&to_json_string(&config));
         assert_eq!(source, Source::Loaded);
         assert_eq!(reloaded, config);
+    }
+
+    #[test]
+    fn the_last_version_round_trips_and_is_left_out_until_known() {
+        let (mut config, _) = load_from_str("{}");
+        assert_eq!(config.last_version, "");
+        assert!(!to_json_string(&config).contains("last_version"));
+        config.last_version = "0.11.0".to_string();
+        let (config, _) = load_from_str(&to_json_string(&config));
+        assert_eq!(config.last_version, "0.11.0");
+    }
+
+    #[test]
+    fn the_check_interval_defaults_to_daily_and_round_trips() {
+        for json in ["{}", r#"{"check_interval": "hourly"}"#] {
+            let (config, source) = load_from_str(json);
+            assert_eq!(source, Source::Loaded, "{json}");
+            assert_eq!(config.check_interval, CheckInterval::Daily, "{json}");
+        }
+        let (config, _) = load_from_str(r#"{"check_interval": "weekly"}"#);
+        assert!(config.check_updates);
+        assert_eq!(config.check_interval, CheckInterval::Weekly);
+        assert_eq!(load_from_str(&to_json_string(&config)).0, config);
     }
 
     #[test]

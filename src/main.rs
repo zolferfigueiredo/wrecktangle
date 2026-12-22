@@ -56,7 +56,12 @@ fn main() {
             mutex.is_ok() && windows::Win32::Foundation::GetLastError() == ERROR_ALREADY_EXISTS;
 
         if already_running {
-            if let Ok(hwnd) = FindWindowW(app::WINDOW_CLASS_NAME, None) {
+            // Starting it again opens Settings, but not when it is Windows
+            // that does, at sign-in from a shortcut in the Startup folder:
+            // the logon task has the app running by then.
+            if !startup::from_startup_folder()
+                && let Ok(hwnd) = FindWindowW(app::WINDOW_CLASS_NAME, None)
+            {
                 let mut pid = 0u32;
                 GetWindowThreadProcessId(hwnd, Some(&mut pid));
                 let _ = AllowSetForegroundWindow(pid);

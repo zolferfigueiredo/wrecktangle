@@ -56,10 +56,16 @@ pub enum Action {
     PreviousDisplay,
     /// Opens the Windows Project menu, the one Win+P opens.
     DisplayMode,
+    /// Turns the screen under the pointer to its next angle.
+    RotateNext,
+    Rotate0,
+    Rotate90,
+    Rotate180,
+    Rotate270,
 }
 
 impl Action {
-    pub const ALL: [Action; 13] = [
+    pub const ALL: [Action; 18] = [
         Action::Left,
         Action::Right,
         Action::Top,
@@ -73,6 +79,11 @@ impl Action {
         Action::NextDisplay,
         Action::PreviousDisplay,
         Action::DisplayMode,
+        Action::RotateNext,
+        Action::Rotate0,
+        Action::Rotate90,
+        Action::Rotate180,
+        Action::Rotate270,
     ];
 
     pub fn key(&self) -> &'static str {
@@ -90,8 +101,81 @@ impl Action {
             Action::NextDisplay => "action.next_display",
             Action::PreviousDisplay => "action.previous_display",
             Action::DisplayMode => "action.display_mode",
+            Action::RotateNext => "action.rotate_next",
+            Action::Rotate0 => "action.rotate_0",
+            Action::Rotate90 => "action.rotate_90",
+            Action::Rotate180 => "action.rotate_180",
+            Action::Rotate270 => "action.rotate_270",
         }
     }
+
+    /// The angle this action leaves a screen at that is at `current` now, or
+    /// None when it doesn't turn screens. Angles are 0, 90, 180 or 270
+    /// degrees and say how far clockwise the screen itself stands turned.
+    pub fn rotation_after(self, current: u32) -> Option<u32> {
+        match self {
+            Action::RotateNext => Some((current / 90 + 1) % 4 * 90),
+            Action::Rotate0 => Some(0),
+            Action::Rotate90 => Some(90),
+            Action::Rotate180 => Some(180),
+            Action::Rotate270 => Some(270),
+            _ => None,
+        }
+    }
+}
+
+/// The size of a `w` x `h` screen after turning it from one angle to another:
+/// a quarter turn swaps the two.
+pub fn turned_size(w: u32, h: u32, from: u32, to: u32) -> (u32, u32) {
+    if (from / 90 + to / 90).is_multiple_of(2) {
+        (w, h)
+    } else {
+        (h, w)
+    }
+}
+
+/// Where a point on screen `from` lands on `to`, at the same relative spot.
+/// It keeps the pointer on a screen that was turned.
+pub fn carry_point((x, y): (i32, i32), from: Rect, to: Rect) -> (i32, i32) {
+    let along = |v: i32, start: i32, len: i32, to_start: i32, to_len: i32| {
+        let part = f64::from(v - start) / f64::from(len.max(1));
+        let last = (to_len - 1).max(0);
+        to_start + ((part * f64::from(to_len)) as i32).clamp(0, last)
+    };
+    (
+        along(x, from.x, from.w, to.x, to.w),
+        along(y, from.y, from.h, to.y, to.h),
+    )
+}
+
+/// The screens once the one at `index` is `w` x `h`: those beside it on the
+/// right and those below it move along by as much as it grew or shrank, so
+/// that they neither overlap it nor leave a gap. Windows does this itself;
+/// X11 doesn't.
+#[cfg(any(not(windows), test))]
+pub fn make_room(screens: &[Rect], index: usize, w: i32, h: i32) -> Vec<Rect> {
+    let Some(&turned) = screens.get(index) else {
+        return screens.to_vec();
+    };
+    screens
+        .iter()
+        .enumerate()
+        .map(|(i, screen)| {
+            if i == index {
+                return Rect::new(turned.x, turned.y, w, h);
+            }
+            let mut screen = *screen;
+            let same_row = screen.y < turned.bottom() && screen.bottom() > turned.y;
+            let same_column = screen.x < turned.right() && screen.right() > turned.x;
+            if same_row && screen.x >= turned.right() {
+                screen.x += w - turned.w;
+            }
+            if same_column && screen.y >= turned.bottom() {
+                screen.y += h - turned.h;
+            }
+            screen
+        })
+        .collect()
 }
 
 fn round_frac(total: i32, fraction: f64) -> i32 {
@@ -108,7 +192,12 @@ fn anchors(action: Action) -> (bool, bool) {
         | Action::Center
         | Action::NextDisplay
         | Action::PreviousDisplay
-        | Action::DisplayMode => (false, false),
+        | Action::DisplayMode
+        | Action::RotateNext
+        | Action::Rotate0
+        | Action::Rotate90
+        | Action::Rotate180
+        | Action::Rotate270 => (false, false),
     }
 }
 
@@ -127,9 +216,9 @@ fn position_for(action: Action, w: i32, h: i32, work: Rect) -> Rect {
     Rect { x, y, w, h }
 }
 
-// Maximize, Center, the display moves and Display mode are handled by the caller,
-// not by a fraction of the work area; this returns the work area unchanged
-// for them.
+// Maximize, Center, the display moves, Display mode and the rotations are
+// handled by the caller, not by a fraction of the work area; this returns the
+// work area unchanged for them.
 pub fn compute(action: Action, fraction: f64, work: Rect) -> Rect {
     match action {
         Action::Left | Action::Right => {
@@ -154,7 +243,12 @@ pub fn compute(action: Action, fraction: f64, work: Rect) -> Rect {
         | Action::Center
         | Action::NextDisplay
         | Action::PreviousDisplay
-        | Action::DisplayMode => work,
+        | Action::DisplayMode
+        | Action::RotateNext
+        | Action::Rotate0
+        | Action::Rotate90
+        | Action::Rotate180
+        | Action::Rotate270 => work,
     }
 }
 
@@ -337,6 +431,83 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rotating_steps_clockwise_or_goes_straight_to_an_angle() {
+        for (from, next) in [(0, 90), (90, 180), (180, 270), (270, 0)] {
+            assert_eq!(Action::RotateNext.rotation_after(from), Some(next));
+            assert_eq!(Action::Rotate0.rotation_after(from), Some(0));
+            assert_eq!(Action::Rotate90.rotation_after(from), Some(90));
+            assert_eq!(Action::Rotate180.rotation_after(from), Some(180));
+            assert_eq!(Action::Rotate270.rotation_after(from), Some(270));
+        }
+        let turning = Action::ALL
+            .iter()
+            .filter(|action| action.rotation_after(0).is_some())
+            .count();
+        assert_eq!(turning, 5);
+    }
+
+    #[test]
+    fn a_quarter_turn_swaps_width_and_height() {
+        for (from, to, size) in [
+            (0, 90, (1440, 2560)),
+            (90, 180, (1440, 2560)),
+            (270, 0, (1440, 2560)),
+            (0, 180, (2560, 1440)),
+            (90, 270, (2560, 1440)),
+            (90, 90, (2560, 1440)),
+        ] {
+            assert_eq!(turned_size(2560, 1440, from, to), size, "{from} to {to}");
+        }
+    }
+
+    #[test]
+    fn the_pointer_stays_on_the_screen_that_turned() {
+        let before = Rect::new(0, 0, 2560, 1440);
+        let after = Rect::new(0, 0, 1440, 2560);
+        assert_eq!(carry_point((1280, 720), before, after), (720, 1280));
+        assert_eq!(carry_point((0, 0), before, after), (0, 0));
+        // The far corner, and a point off the screen, stay inside it.
+        assert_eq!(carry_point((2559, 1439), before, after), (1439, 2558));
+        assert_eq!(carry_point((3000, -5), before, after), (1439, 0));
+        // On a screen that starts elsewhere.
+        assert_eq!(
+            carry_point(
+                (2010, 200),
+                Rect::new(1920, 0, 1000, 800),
+                Rect::new(1920, 0, 800, 1000)
+            ),
+            (1992, 250)
+        );
+    }
+
+    #[test]
+    fn screens_beside_a_turned_one_make_room() {
+        let screens = [
+            Rect::new(0, 0, 1920, 1080),
+            Rect::new(1920, 0, 1280, 1024),
+            Rect::new(0, 1080, 1920, 1080),
+        ];
+        assert_eq!(
+            make_room(&screens, 0, 1080, 1920),
+            [
+                Rect::new(0, 0, 1080, 1920),
+                Rect::new(1080, 0, 1280, 1024),
+                Rect::new(0, 1920, 1920, 1080),
+            ]
+        );
+        // Those to the left, above or in another column stay where they are.
+        assert_eq!(
+            make_room(&screens, 1, 1024, 1280),
+            [
+                Rect::new(0, 0, 1920, 1080),
+                Rect::new(1920, 0, 1024, 1280),
+                Rect::new(0, 1080, 1920, 1080),
+            ]
+        );
+        assert_eq!(make_room(&screens, 9, 1, 1), screens);
+    }
+
+    #[test]
     fn action_keys_are_unique_catalog_keys() {
         let mut seen = std::collections::HashSet::new();
         for action in Action::ALL {
@@ -347,7 +518,7 @@ mod tests {
 
     #[test]
     fn display_mode_follows_the_display_moves() {
-        assert_eq!(Action::ALL.last(), Some(&Action::DisplayMode));
+        assert_eq!(Action::ALL[12], Action::DisplayMode);
         assert_eq!(Action::DisplayMode.key(), "action.display_mode");
     }
 

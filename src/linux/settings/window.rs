@@ -1,5 +1,5 @@
-//! The Settings window on X11: an ordinary top-level window the window
-//! manager decorates, drawn by `gfx` into a pixmap and put on screen with
+//! The Settings window and the update window on X11: ordinary top-level
+//! windows the window manager decorates, drawn by `gfx` into a pixmap and put on screen with
 //! PutImage, plus the language and theme lists as a popup. Input goes
 //! through the shared `ui::session`; commands run after the window state is
 //! let go.
@@ -25,13 +25,17 @@ use crate::linux::{app, desktop, tray, window_ops, x11};
 use crate::theme::{self, Mode, Theme};
 use crate::ui::palette::{Accent, Palette, palette};
 use crate::ui::session::{Command, Key, Session};
-use crate::ui::view::{Model, Op, Page, Shaper, Target, TextStyle, Weight, Wrap};
+use crate::ui::view::{
+    Model, Op, Page, Shaper, Target, TextStyle, UpdateScreen, UpdateStep, Weight, Wrap,
+};
 use crate::ui::{Rect, Snap};
 
 const CLIENT_W: f32 = 640.0;
-const CLIENT_H: f32 = 784.0;
+const CLIENT_H: f32 = 990.0;
 const MIN_W: f32 = 480.0;
 const MIN_H: f32 = 320.0;
+/// The update window is as tall as what it shows, as WeeJ's is.
+const UPDATE_W: f32 = 480.0;
 // Room left for the window manager's title bar and the panel.
 const SCREEN_MARGIN: i32 = 48;
 const WHEEL_LINES: f32 = 3.0;
@@ -97,7 +101,26 @@ struct Popup {
     width: f32,
 }
 
-struct Settings {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Settings,
+    /// Asks before an update and shows what's new, see `UpdateScreen`.
+    Update,
+}
+
+impl Kind {
+    const ALL: [Kind; 2] = [Kind::Settings, Kind::Update];
+
+    fn title(self) -> String {
+        match self {
+            Kind::Settings => lang::t("window.title"),
+            Kind::Update => "Wrecktangle".to_string(),
+        }
+    }
+}
+
+struct Window {
+    kind: Kind,
     id: XWindow,
     gc: u32,
     depth: u8,
@@ -117,15 +140,16 @@ struct Settings {
 }
 
 thread_local! {
-    static SETTINGS: RefCell<Option<Settings>> = const { RefCell::new(None) };
+    static WINDOWS: [RefCell<Option<Window>>; 2] =
+        const { [RefCell::new(None), RefCell::new(None)] };
 }
 
-/// The open window, for other threads to send a message to; 0 when closed.
-static WINDOW_ID: AtomicU32 = AtomicU32::new(0);
+/// The open windows, for other threads to send a message to; 0 when closed.
+static WINDOW_IDS: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
 
-fn with<R>(f: impl FnOnce(&mut Settings) -> R) -> Option<R> {
-    SETTINGS.with(|cell| {
-        let mut state = cell.try_borrow_mut().ok()?;
+fn with<R>(kind: Kind, f: impl FnOnce(&mut Window) -> R) -> Option<R> {
+    WINDOWS.with(|windows| {
+        let mut state = windows[kind as usize].try_borrow_mut().ok()?;
         state.as_mut().map(f)
     })
 }
@@ -133,15 +157,17 @@ fn with<R>(f: impl FnOnce(&mut Settings) -> R) -> Option<R> {
 /// Repaints if anything changed. The app calls it once after each event,
 /// so the many model updates one event can cause make one frame.
 pub fn paint_if_dirty() {
-    with(|s| {
-        if s.session.take_dirty() {
-            s.paint();
-        }
-    });
+    for kind in Kind::ALL {
+        with(kind, |w| {
+            if w.session.take_dirty() {
+                w.paint();
+            }
+        });
+    }
 }
 
-pub fn exists() -> bool {
-    SETTINGS.with(|cell| cell.borrow().is_some())
+pub fn exists(kind: Kind) -> bool {
+    WINDOWS.with(|windows| windows[kind as usize].borrow().is_some())
 }
 
 /// The desktop's DPI from `Xft.dpi`, as 1.0 at 96 DPI.
@@ -174,9 +200,97 @@ fn background(mode: Mode) -> u32 {
     (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b)
 }
 
-/// Builds the window, centered on the work area of the screen under the
-/// pointer, which is where the tray icon was just clicked.
+/// The work area of the screen under the pointer, which is where the tray
+/// icon was just clicked.
+fn work_area() -> crate::layout::Rect {
+    let shared = x11::shared();
+    let pointer = shared
+        .conn
+        .query_pointer(shared.root)
+        .ok()
+        .and_then(|cookie| cookie.reply().ok())
+        .map_or((0, 0), |p| (i32::from(p.root_x), i32::from(p.root_y)));
+    let monitors = window_ops::monitors();
+    monitors
+        .iter()
+        .find(|m| {
+            let b = m.bounds;
+            pointer.0 >= b.x && pointer.0 < b.right() && pointer.1 >= b.y && pointer.1 < b.bottom()
+        })
+        .or(monitors.first())
+        .map_or(crate::layout::Rect::new(0, 0, 1280, 800), |m| m.work)
+}
+
+/// The client size a window opens with, in pixels, no larger than `work`.
+fn client_size(
+    kind: Kind,
+    session: &Session<Text>,
+    gfx: &mut Gfx,
+    scale: f32,
+    work: crate::layout::Rect,
+) -> (i32, i32) {
+    let (w, h) = match kind {
+        Kind::Settings => (CLIENT_W, CLIENT_H),
+        Kind::Update => (
+            UPDATE_W,
+            session.natural_height(gfx, UPDATE_W, Snap::new(scale)),
+        ),
+    };
+    // Never a pixel short, which would make the update window scroll.
+    let to_px = |v: f32| (v * scale - 0.01).ceil() as i32;
+    (
+        to_px(w).min(work.w - SCREEN_MARGIN).max(1),
+        to_px(h).min(work.h - SCREEN_MARGIN).max(1),
+    )
+}
+
+/// Tells the window manager a window's size, which the update window keeps.
+fn set_size_hints(kind: Kind, id: XWindow, at: Option<(i32, i32)>, size: (i32, i32), scale: f32) {
+    let mut hints = WmSizeHints::new();
+    hints.position = at.map(|(x, y)| (WmSizeHintsSpecification::UserSpecified, x, y));
+    hints.size = Some((WmSizeHintsSpecification::UserSpecified, size.0, size.1));
+    match kind {
+        Kind::Settings => {
+            hints.min_size = Some((
+                (MIN_W * scale).round() as i32,
+                (MIN_H * scale).round() as i32,
+            ));
+        }
+        Kind::Update => {
+            hints.min_size = Some(size);
+            hints.max_size = Some(size);
+        }
+    }
+    let _ = hints.set_normal_hints(&x11::shared().conn, id);
+}
+
+fn set_title(kind: Kind, id: XWindow) {
+    let shared = x11::shared();
+    let title = kind.title();
+    for (property, encoding) in [
+        (AtomEnum::WM_NAME.into(), AtomEnum::STRING.into()),
+        (shared.atoms._NET_WM_NAME, shared.atoms.UTF8_STRING),
+    ] {
+        let property: u32 = property;
+        let encoding: u32 = encoding;
+        let _ = shared.conn.change_property8(
+            PropMode::REPLACE,
+            id,
+            property,
+            encoding,
+            title.as_bytes(),
+        );
+    }
+}
+
+/// Builds the Settings window.
 pub fn create() -> bool {
+    create_window(Kind::Settings, Session::default())
+}
+
+/// Builds a window, centered on the work area of the screen under the
+/// pointer.
+fn create_window(kind: Kind, session: Session<Text>) -> bool {
     let shared = x11::shared();
     let conn = &shared.conn;
     let atoms = &shared.atoms;
@@ -184,27 +298,10 @@ pub fn create() -> bool {
     let scale = desktop_scale();
     let mode = theme::current_mode(app::current_config().theme);
     let accent = desktop::accent();
+    let mut gfx = Gfx::new(scale, desktop_font());
 
-    let pointer = conn
-        .query_pointer(shared.root)
-        .ok()
-        .and_then(|cookie| cookie.reply().ok())
-        .map_or((0, 0), |p| (i32::from(p.root_x), i32::from(p.root_y)));
-    let monitors = window_ops::monitors();
-    let work = monitors
-        .iter()
-        .find(|m| {
-            let b = m.bounds;
-            pointer.0 >= b.x && pointer.0 < b.right() && pointer.1 >= b.y && pointer.1 < b.bottom()
-        })
-        .or(monitors.first())
-        .map_or(crate::layout::Rect::new(0, 0, 1280, 800), |m| m.work);
-    let w = ((CLIENT_W * scale).round() as i32)
-        .min(work.w - SCREEN_MARGIN)
-        .max(1);
-    let h = ((CLIENT_H * scale).round() as i32)
-        .min(work.h - SCREEN_MARGIN)
-        .max(1);
+    let work = work_area();
+    let (w, h) = client_size(kind, &session, &mut gfx, scale, work);
     let x = work.x + (work.w - w) / 2;
     let y = work.y + (work.h - h - SCREEN_MARGIN / 2) / 2;
 
@@ -242,21 +339,7 @@ pub fn create() -> bool {
     }
     let _ = conn.create_gc(gc, id, &CreateGCAux::new());
 
-    let title = lang::t("window.title");
-    let _ = conn.change_property8(
-        PropMode::REPLACE,
-        id,
-        AtomEnum::WM_NAME,
-        AtomEnum::STRING,
-        title.as_bytes(),
-    );
-    let _ = conn.change_property8(
-        PropMode::REPLACE,
-        id,
-        atoms._NET_WM_NAME,
-        atoms.UTF8_STRING,
-        title.as_bytes(),
-    );
+    set_title(kind, id);
     let _ = conn.change_property8(
         PropMode::REPLACE,
         id,
@@ -285,14 +368,7 @@ pub fn create() -> bool {
         AtomEnum::CARDINAL,
         &tray::window_icon(),
     );
-    let mut hints = WmSizeHints::new();
-    hints.position = Some((WmSizeHintsSpecification::UserSpecified, x, y));
-    hints.size = Some((WmSizeHintsSpecification::UserSpecified, w, h));
-    hints.min_size = Some((
-        (MIN_W * scale).round() as i32,
-        (MIN_H * scale).round() as i32,
-    ));
-    let _ = hints.set_normal_hints(conn, id);
+    set_size_hints(kind, id, Some((x, y)), (w, h), scale);
 
     let cursors = x11rb::resource_manager::new_from_default(conn)
         .ok()
@@ -312,14 +388,15 @@ pub fn create() -> bool {
         let _ = conn.destroy_window(id);
         return false;
     };
-    let settings = Settings {
+    let window = Window {
+        kind,
         id,
         gc,
         depth: screen.root_depth,
-        gfx: Gfx::new(scale, desktop_font()),
+        gfx,
         pixmap,
         image: Vec::new(),
-        session: Session::default(),
+        session,
         scale,
         mode,
         accent,
@@ -330,16 +407,55 @@ pub fn create() -> bool {
         popup: None,
         keyboard_grabbed: false,
     };
-    SETTINGS.with(|cell| *cell.borrow_mut() = Some(settings));
-    WINDOW_ID.store(id, Ordering::Relaxed);
+    WINDOWS.with(|windows| *windows[kind as usize].borrow_mut() = Some(window));
+    WINDOW_IDS[kind as usize].store(id, Ordering::Relaxed);
     let _ = conn.map_window(id);
     let _ = conn.flush();
     true
 }
 
-/// Brings the window to the front and gives it the keyboard.
-pub fn show() {
-    let Some(id) = with(|s| s.id) else {
+/// Puts `screen` in the update window, which is built when there is none;
+/// false if that fails. `installable` is whether its button installs the
+/// update.
+pub fn set_update_screen(screen: UpdateScreen, installable: bool) -> bool {
+    let colors = app::current_config().wrecktangle_colors;
+    let fill = |session: &mut Session<Text>| {
+        session.model.update_installable = installable;
+        session.model.wrecktangle_colors = colors;
+        session.set_update_screen(screen);
+    };
+    if !exists(Kind::Update) {
+        let mut session = Session::default();
+        fill(&mut session);
+        return create_window(Kind::Update, session);
+    }
+    let work = work_area();
+    with(Kind::Update, |w| {
+        fill(&mut w.session);
+        let size = client_size(w.kind, &w.session, &mut w.gfx, w.scale, work);
+        if size != (w.pixmap.width() as i32, w.pixmap.height() as i32) {
+            set_size_hints(w.kind, w.id, None, size, w.scale);
+            let conn = &x11::shared().conn;
+            let _ = conn.configure_window(
+                w.id,
+                &ConfigureWindowAux::new()
+                    .width(size.0 as u32)
+                    .height(size.1 as u32),
+            );
+            let _ = conn.flush();
+        }
+    });
+    true
+}
+
+/// Which of its screens the update window shows, if it is open.
+pub fn update_step() -> Option<UpdateStep> {
+    with(Kind::Update, |w| w.session.update_step())?
+}
+
+/// Brings a window to the front and gives it the keyboard.
+pub fn show(kind: Kind) {
+    let Some(id) = with(kind, |w| w.id) else {
         return;
     };
     let shared = x11::shared();
@@ -360,48 +476,43 @@ pub fn show() {
     let _ = conn.flush();
 }
 
-/// Changes what the window shows; it repaints on its own.
+/// Changes what Settings shows; it repaints on its own.
 pub fn update(change: impl FnOnce(&mut Model)) {
-    with(|s| s.session.update(change));
+    with(Kind::Settings, |w| w.session.update(change));
+}
+
+/// Wrecktangle colors was switched, for every open window.
+pub fn set_colors(on: bool) {
+    for kind in Kind::ALL {
+        with(kind, |w| {
+            w.session.update(|model| model.wrecktangle_colors = on);
+        });
+    }
 }
 
 /// Switches the page; false if it was already showing.
 pub fn set_page(page: Page) -> bool {
-    with(|s| s.session.set_page(page)).unwrap_or(false)
+    with(Kind::Settings, |w| w.session.set_page(page)).unwrap_or(false)
 }
 
 pub fn language_changed() {
-    let id = with(|s| {
-        s.gfx.language_changed();
-        s.session.relayout();
-        s.id
-    });
-    if let Some(id) = id {
-        let atoms = &x11::shared().atoms;
-        let conn = &x11::shared().conn;
-        let title = lang::t("window.title");
-        let _ = conn.change_property8(
-            PropMode::REPLACE,
-            id,
-            AtomEnum::WM_NAME,
-            AtomEnum::STRING,
-            title.as_bytes(),
-        );
-        let _ = conn.change_property8(
-            PropMode::REPLACE,
-            id,
-            atoms._NET_WM_NAME,
-            atoms.UTF8_STRING,
-            title.as_bytes(),
-        );
-        let _ = conn.flush();
+    for kind in Kind::ALL {
+        let id = with(kind, |w| {
+            w.gfx.language_changed();
+            w.session.relayout();
+            w.id
+        });
+        if let Some(id) = id {
+            set_title(kind, id);
+        }
     }
+    let _ = x11::shared().conn.flush();
 }
 
 /// The recorder takes every key while it runs, so the desktop's own
 /// shortcuts don't fire while one is being recorded.
 pub fn grab_keyboard() {
-    with(|s| {
+    with(Kind::Settings, |s| {
         let conn = &x11::shared().conn;
         s.keyboard_grabbed = conn
             .grab_keyboard(false, s.id, CURRENT_TIME, GrabMode::ASYNC, GrabMode::ASYNC)
@@ -412,7 +523,7 @@ pub fn grab_keyboard() {
 }
 
 pub fn ungrab_keyboard() {
-    with(|s| {
+    with(Kind::Settings, |s| {
         if std::mem::take(&mut s.keyboard_grabbed) {
             let conn = &x11::shared().conn;
             let _ = conn.ungrab_keyboard(CURRENT_TIME);
@@ -421,9 +532,9 @@ pub fn ungrab_keyboard() {
     });
 }
 
-pub fn destroy() {
-    WINDOW_ID.store(0, Ordering::Relaxed);
-    let state = SETTINGS.with(|cell| cell.borrow_mut().take());
+pub fn close(kind: Kind) {
+    WINDOW_IDS[kind as usize].store(0, Ordering::Relaxed);
+    let state = WINDOWS.with(|windows| windows[kind as usize].borrow_mut().take());
     if let Some(state) = state {
         let conn = &x11::shared().conn;
         if let Some(popup) = &state.popup {
@@ -440,32 +551,37 @@ pub fn destroy() {
 
 /// Opens the language list under the language box.
 pub fn open_language_popup(current: usize) {
-    with(|s| s.open_popup(Choice::Language, current));
+    with(Kind::Settings, |w| w.open_popup(Choice::Language, current));
 }
 
 /// Opens the theme list under the theme box.
 pub fn open_theme_popup(current: Theme) {
-    with(|s| s.open_popup(Choice::Theme, current.index()));
+    with(Kind::Settings, |w| {
+        w.open_popup(Choice::Theme, current.index())
+    });
 }
 
 /// Takes the light or dark mode and the accent again, after the Theme
 /// setting or the desktop's theme changed.
 pub fn retheme() {
-    if !exists() {
+    if !Kind::ALL.into_iter().any(exists) {
         return;
     }
     let mode = theme::current_mode(app::current_config().theme);
     let accent = desktop::accent();
-    with(|s| s.set_look(mode, accent));
+    for kind in Kind::ALL {
+        with(kind, |w| w.set_look(mode, accent));
+    }
 }
 
 /// Asks an open window to `retheme` on the main thread. Safe from any
 /// thread; a no-op while the window is closed.
 pub fn post_retheme() {
-    let id = WINDOW_ID.load(Ordering::Relaxed);
-    if id == 0 {
+    // One message is enough: `retheme` is for every open window.
+    let ids = WINDOW_IDS.iter().map(|id| id.load(Ordering::Relaxed));
+    let Some(id) = ids.into_iter().find(|id| *id != 0) else {
         return;
-    }
+    };
     let shared = x11::shared();
     let event = ClientMessageEvent::new(32, id, shared.atoms.WRECKTANGLE_MESSAGE, [0; 5]);
     let _ = shared
@@ -483,27 +599,28 @@ enum After {
     Close,
 }
 
-/// Handles an event for the Settings window or its popup; false when it
-/// belongs to something else.
+/// Handles an event for one of the windows or the popup; false when it
+/// belongs to something else. Settings comes first, since its popup and the
+/// recorder take the events of other windows too.
 pub fn handle_event(event: &Event) -> bool {
-    let Some(ours) = with(|s| s.owns(event)) else {
+    let Some(kind) = Kind::ALL
+        .into_iter()
+        .find(|kind| with(*kind, |w| w.owns(event)).unwrap_or(false))
+    else {
         return false;
     };
-    if !ours {
-        return false;
-    }
-    let after = with(|s| s.handle(event)).unwrap_or(After::Nothing);
+    let after = with(kind, |w| w.handle(event)).unwrap_or(After::Nothing);
     match after {
         After::Nothing => {}
         After::Run(command) => super::run(command),
         After::RecorderKey(keycode, state) => super::on_recorder_key(keycode, state),
         After::Retheme => retheme(),
-        After::Close => super::on_close(),
+        After::Close => super::on_close(kind),
     }
     true
 }
 
-impl Settings {
+impl Window {
     fn owns(&self, event: &Event) -> bool {
         let popup = self.popup.as_ref().map(|p| p.id);
         let is_ours = |w: XWindow| w == self.id || Some(w) == popup;
@@ -551,7 +668,7 @@ impl Settings {
                 {
                     return After::Close;
                 }
-                // Only `post_retheme` sends this to the Settings window.
+                // Only `post_retheme` sends this to these windows.
                 if e.type_ == atoms.WRECKTANGLE_MESSAGE {
                     return After::Retheme;
                 }
@@ -578,6 +695,7 @@ impl Settings {
                     KEY_SPACE => Key::Space,
                     KEY_UP => Key::Up,
                     KEY_DOWN => Key::Down,
+                    KEY_ESCAPE => Key::Escape,
                     _ => return After::Nothing,
                 };
                 self.ensure_layout();

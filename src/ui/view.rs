@@ -7,7 +7,7 @@ use super::palette::{Palette, Rgba};
 use super::{IconGeometry, IconGlyph, IconShape, Rect, Scroll, Snap, layout_icon};
 use crate::lang;
 use crate::theme::Theme;
-use crate::update::ReleaseNote;
+use crate::update::{CheckInterval, ReleaseNote};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Page {
@@ -56,7 +56,8 @@ pub struct Model {
     pub theme: Theme,
     pub wrecktangle_colors: bool,
     pub startup: bool,
-    pub auto_update: bool,
+    /// How often updates are looked for; None is never.
+    pub auto_check: Option<CheckInterval>,
     pub auto_install: bool,
     pub block_windows_snap: bool,
     /// Leaves out "Install updates automatically", which only an installed
@@ -71,9 +72,28 @@ pub struct Model {
     /// The update installs itself; otherwise its button opens the download.
     pub update_installable: bool,
     pub update_busy: bool,
-    /// What's new in each version the update brings, newest first.
-    pub update_notes: Vec<ReleaseNote>,
     pub about_version: String,
+    /// Set in the update window, which shows this in place of the pages.
+    pub update_screen: Option<UpdateScreen>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateStep {
+    /// Asks before the update.
+    Ask,
+    Installing,
+    /// Says what an update that is already installed brought.
+    Done,
+}
+
+/// What the update window shows, laid out as in WeeJ and the macOS apps.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UpdateScreen {
+    pub step: UpdateStep,
+    pub heading: String,
+    pub text: String,
+    /// What's new in each version, newest first.
+    pub notes: Vec<ReleaseNote>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +132,8 @@ pub enum Target {
     BlockSnap,
     CheckNow,
     Update,
+    /// Later and OK in the update window.
+    Close,
     Link(Link),
 }
 
@@ -150,6 +172,7 @@ const SETTING: TextStyle = style(14.0, Weight::Regular);
 const TAB: TextStyle = style(14.0, Weight::Regular);
 const TAB_SELECTED: TextStyle = style(14.0, Weight::Bold);
 const APP_NAME: TextStyle = style(24.0, Weight::Bold);
+const HEADING: TextStyle = style(16.0, Weight::SemiBold);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wrap {
@@ -198,7 +221,7 @@ pub enum Item<T> {
     Icon {
         x: f32,
         y: f32,
-        geometry: IconGeometry,
+        geometry: Box<IconGeometry>,
     },
     Tab {
         page: Page,
@@ -254,6 +277,8 @@ pub enum Item<T> {
         text: T,
     },
     Logo(Rect),
+    /// A bar for work that takes an unknown time.
+    Progress(Rect),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -273,6 +298,8 @@ pub struct Layout<T> {
     pub content_height: f32,
     pub header_hits: Vec<Hit>,
     pub content_hits: Vec<Hit>,
+    /// The window height that shows everything as it is meant to be.
+    pub natural_height: f32,
 }
 
 impl<T> Layout<T> {
@@ -461,6 +488,9 @@ pub fn layout<S: Shaper>(
         items: Vec::new(),
         hits: Vec::new(),
     };
+    if let Some(screen) = &model.update_screen {
+        return update_window(&mut b, model, screen, width, height);
+    }
     tab_bar(&mut b, model, width);
     let header = std::mem::take(&mut b.items);
     let header_hits = std::mem::take(&mut b.hits);
@@ -479,6 +509,7 @@ pub fn layout<S: Shaper>(
         content_height: snap.round(content_height),
         header_hits,
         content_hits: b.hits,
+        natural_height: top + snap.round(content_height),
     }
 }
 
@@ -553,6 +584,11 @@ const GROUPS: [(&str, &[(usize, IconGlyph)]); 4] = [
             (10, IconGlyph::Next),
             (11, IconGlyph::Previous),
             (DISPLAY_MODE_ROW, IconGlyph::DisplayMode),
+            (13, IconGlyph::RotateNext),
+            (14, IconGlyph::Rotate(0)),
+            (15, IconGlyph::Rotate(90)),
+            (16, IconGlyph::Rotate(180)),
+            (17, IconGlyph::Rotate(270)),
         ],
     ),
 ];
@@ -627,7 +663,7 @@ fn shortcut_row<S: Shaper>(
     b.items.push(Item::Icon {
         x: icon_x,
         y: snap.round(y + (h - icon_h) / 2.0),
-        geometry,
+        geometry: Box::new(geometry),
     });
     let label_y = y + (h - block_h) / 2.0;
     b.text(&label, text_x, label_y, Ink::Foreground);
@@ -795,14 +831,19 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
             Trailing::Switch(Target::Colors, model.wrecktangle_colors),
         );
         y = b.divider(x, y, w);
+        // The switch turns checking on and off; how often is the tray menu's.
+        let how_often = match model.auto_check {
+            Some(CheckInterval::Weekly) => "general.auto_update_weekly",
+            _ => "general.auto_update_desc",
+        };
         y += setting_row(
             b,
             x,
             y,
             w,
             &lang::t("general.auto_update"),
-            &lang::t("general.auto_update_desc"),
-            Trailing::Switch(Target::AutoUpdate, model.auto_update),
+            &lang::t(how_often),
+            Trailing::Switch(Target::AutoUpdate, model.auto_check.is_some()),
         );
         if model.hide_auto_install {
             return y;
@@ -956,18 +997,11 @@ enum Block<T> {
     Buttons(Vec<(ButtonSize<T>, Target, bool, bool)>),
     Links(Option<Shaped<T>>, Shaped<T>, Link),
     Line,
-    /// A version in the update's notes, and its date.
-    NoteVersion(Shaped<T>, Option<Shaped<T>>),
-    /// One line of its notes, wrapped beside its bullet.
-    NoteLine(Shaped<T>, Shaped<T>),
 }
 
 // As the macOS apps' About, and WeeJ's.
 const LOGO_SIZE: f32 = 96.0;
 const ABOUT_SPACING: f32 = 6.0;
-/// The update's notes read as one left aligned column in the middle.
-const NOTES_WIDTH: f32 = 440.0;
-const BULLET_INDENT: f32 = 14.0;
 
 fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport_h: f32) -> f32 {
     let w = (width - 2.0 * PAGE_PADDING).max(0.0);
@@ -1008,21 +1042,6 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
             w,
             Wrap::WordsCentered,
         )));
-    }
-    // Before updating, what's new in each version since this one.
-    let notes_w = w.min(NOTES_WIDTH);
-    for note in &model.update_notes {
-        blocks.push(Block::Gap(14.0));
-        let version = lang::format("about.version", &[("version", &note.version)]);
-        let version = b.shape(&version, SECTION, notes_w, Wrap::Ellipsis);
-        let date =
-            (!note.date.is_empty()).then(|| b.shape(&note.date, SMALL, f32::MAX, Wrap::Line));
-        blocks.push(Block::NoteVersion(version, date));
-        for line in &note.lines {
-            let bullet = b.shape("\u{2022}", BODY, f32::MAX, Wrap::Line);
-            let line = b.shape(line, BODY, notes_w - BULLET_INDENT, Wrap::Words);
-            blocks.push(Block::NoteLine(bullet, line));
-        }
     }
     blocks.extend([
         Block::Gap(14.0),
@@ -1068,12 +1087,7 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
         Block::Buttons(buttons) => buttons.iter().map(|b| b.0.h).fold(0.0, f32::max),
         Block::Links(lead, text, _) => lead.as_ref().map_or(text.h, |l| l.h.max(text.h)),
         Block::Line => hair,
-        Block::NoteVersion(version, date) => {
-            date.as_ref().map_or(version.h, |d| d.h.max(version.h))
-        }
-        Block::NoteLine(bullet, line) => bullet.h.max(line.h),
     };
-    let notes_x = (width - notes_w) / 2.0;
     let total = 2.0 * PAGE_PADDING
         + placed
             .iter()
@@ -1130,26 +1144,163 @@ fn about_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32, viewport
             Block::Line => {
                 b.divider(PAGE_PADDING, y, w);
             }
-            Block::NoteVersion(version, date) => {
-                b.text(&version, notes_x, y, Ink::Foreground);
-                if let Some(date) = &date {
-                    let x = notes_x + version.w + 8.0;
-                    b.text(date, x, y + version.h - date.h, Ink::Secondary);
-                }
-            }
-            Block::NoteLine(bullet, line) => {
-                b.text(&bullet, notes_x, y, Ink::Secondary);
-                b.text(&line, notes_x + BULLET_INDENT, y, Ink::Foreground);
-            }
         }
         y += h;
     }
     content_h
 }
 
+// WeeJ's update window (its app.css), which follows the macOS apps'.
+const UPDATE_PADDING_X: f32 = 32.0;
+const UPDATE_PADDING_Y: f32 = 28.0;
+const UPDATE_LOGO: f32 = 64.0;
+const UPDATE_LOGO_GAP: f32 = 16.0;
+const UPDATE_GAP: f32 = 8.0;
+const UPDATE_BUTTONS_GAP: f32 = 12.0;
+const PROGRESS_HEIGHT: f32 = 4.0;
+/// As tall as the notes, up to this, then they scroll.
+const NOTES_MAX_HEIGHT: f32 = 240.0;
+/// What is left of them in a window too short for the rest.
+const NOTES_MIN_HEIGHT: f32 = 48.0;
+const NOTES_PADDING_X: f32 = 14.0;
+const NOTES_PADDING_Y: f32 = 10.0;
+const NOTES_VERSION_GAP: f32 = 12.0;
+const BULLET_INDENT: f32 = 14.0;
+
+/// The logo at the left; beside it the heading, a line of text, the notes
+/// in a card of their own that scrolls, and the buttons.
+fn update_window<S: Shaper>(
+    b: &mut Builder<S>,
+    model: &Model,
+    screen: &UpdateScreen,
+    width: f32,
+    height: f32,
+) -> Layout<S::Text> {
+    let snap = b.snap;
+    let hair = b.hairline();
+    let x = UPDATE_PADDING_X + UPDATE_LOGO + UPDATE_LOGO_GAP;
+    let w = (width - x - UPDATE_PADDING_X).max(0.0);
+    let heading = b.shape(&screen.heading, HEADING, w, Wrap::Words);
+    let text = b.shape(&screen.text, LABEL, w, Wrap::Words);
+
+    let inset = hair + NOTES_PADDING_X;
+    let content_height = release_notes(b, &screen.notes, x + inset, w - 2.0 * inset);
+    let content = std::mem::take(&mut b.items);
+    let card_h = if screen.notes.is_empty() {
+        0.0
+    } else {
+        (content_height + 2.0 * hair).min(NOTES_MAX_HEIGHT)
+    };
+
+    let primary = match screen.step {
+        UpdateStep::Ask => Some((b.button(update_button_key(model)), Target::Update)),
+        UpdateStep::Installing => None,
+        UpdateStep::Done => Some((b.button("button.ok"), Target::Close)),
+    };
+    let later = (screen.step == UpdateStep::Ask).then(|| b.button("button.later"));
+    let below = match &primary {
+        Some((size, _)) => UPDATE_BUTTONS_GAP + size.h,
+        None => UPDATE_GAP + PROGRESS_HEIGHT,
+    };
+    let above = heading.h + UPDATE_GAP + text.h;
+    let card_gap = if card_h > 0.0 { UPDATE_GAP } else { 0.0 };
+    let main_h = above + card_gap + card_h + below;
+    let natural_height = snap
+        .round(2.0 * UPDATE_PADDING_Y + main_h.max(UPDATE_LOGO))
+        .ceil();
+
+    // In a window of another height the notes give way first.
+    let spare = height - natural_height;
+    let card_h = if spare < 0.0 && card_h > 0.0 {
+        (card_h + spare).max(NOTES_MIN_HEIGHT.min(card_h))
+    } else {
+        card_h
+    };
+    let top = snap.round(UPDATE_PADDING_Y + (spare / 2.0).max(0.0));
+
+    b.items.push(Item::Logo(snap.rect(Rect::new(
+        UPDATE_PADDING_X,
+        top,
+        UPDATE_LOGO,
+        UPDATE_LOGO,
+    ))));
+    b.text(&heading, x, top, Ink::Foreground);
+    let mut y = snap.round(top + heading.h + UPDATE_GAP);
+    b.text(&text, x, y, Ink::Secondary);
+    y += text.h;
+
+    if primary.is_none() {
+        y = snap.round(y + UPDATE_GAP);
+        let bar = Rect::new(x, y, w, PROGRESS_HEIGHT);
+        b.items.push(Item::Progress(snap.rect(bar)));
+        y += PROGRESS_HEIGHT;
+    }
+    let mut viewport = Rect::new(x, y, w, 0.0);
+    if card_h > 0.0 {
+        y = snap.round(y + UPDATE_GAP);
+        let card = snap.rect(Rect::new(x, y, w, card_h));
+        b.items.push(Item::Card(card));
+        viewport = card.inset(hair);
+        y = card.bottom();
+    }
+    if let Some((size, target)) = primary {
+        y = snap.round(y + UPDATE_BUTTONS_GAP);
+        let later_w = later.as_ref().map_or(0.0, |size| size.w + 8.0);
+        let left = x + w - size.w - later_w;
+        b.place_button(&size, target, left, y, true, true);
+        if let Some(later) = &later {
+            b.place_button(later, Target::Close, x + w - later.w, y, false, true);
+        }
+    }
+    Layout {
+        header: std::mem::take(&mut b.items),
+        content,
+        viewport,
+        content_height: snap.round(content_height),
+        header_hits: std::mem::take(&mut b.hits),
+        content_hits: Vec::new(),
+        natural_height,
+    }
+}
+
+/// Each version with its date and its lines; returns the height with the
+/// padding around them.
+fn release_notes<S: Shaper>(b: &mut Builder<S>, notes: &[ReleaseNote], x: f32, w: f32) -> f32 {
+    let mut y = NOTES_PADDING_Y;
+    for (index, note) in notes.iter().enumerate() {
+        if index > 0 {
+            y = b.snap.round(y + NOTES_VERSION_GAP);
+        }
+        let version = lang::format("about.version", &[("version", &note.version)]);
+        let version = b.shape(&version, SECTION, w, Wrap::Ellipsis);
+        b.text(&version, x, y, Ink::Foreground);
+        let date = lang::long_date(&note.date);
+        if !date.is_empty() {
+            let date = b.shape(&date, SMALL, f32::MAX, Wrap::Line);
+            // On the version's baseline: both have about a fifth of their
+            // height below it.
+            let dy = (version.h - date.h) * 0.8;
+            b.text(&date, x + version.w + 8.0, y + dy, Ink::Secondary);
+        }
+        y += version.h + 4.0;
+        for line in &note.lines {
+            y = b.snap.round(y);
+            let bullet = b.shape("\u{2022}", LABEL, f32::MAX, Wrap::Line);
+            let line = b.shape(line, LABEL, w - BULLET_INDENT, Wrap::Words);
+            b.text(&bullet, x, y, Ink::Foreground);
+            b.text(&line, x + BULLET_INDENT, y, Ink::Foreground);
+            y += line.h + 2.0;
+        }
+        y -= 2.0;
+    }
+    y + NOTES_PADDING_Y
+}
+
 /// Hover, press and focus state, which only changes how things are painted.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Interaction {
+    /// How far a progress bar's round has come, 0 to 1.
+    pub progress: f32,
     pub hover: Option<Target>,
     pub pressed: Option<Target>,
     pub focus: Option<Target>,
@@ -1276,6 +1427,24 @@ impl<T: Clone> Painter<'_, T> {
                 self.stroke(*rect, 6.0, self.snap.hairline(), p.card_border);
             }
             Item::Divider(rect) => self.fill(*rect, 0.0, p.divider),
+            Item::Progress(rect) => {
+                let radius = rect.h / 2.0;
+                self.fill(*rect, radius, p.divider);
+                // A part of the bar that passes through it, slower at the ends.
+                let t = self.ui.progress;
+                let eased = t * t * (3.0 - 2.0 * t);
+                let part = rect.w * 0.4;
+                let left = rect.x + part * (4.5 * eased - 1.0);
+                let right = (left + part).min(rect.right());
+                let left = left.max(rect.x);
+                if right > left {
+                    self.fill(
+                        Rect::new(left, rect.y, right - left, rect.h),
+                        radius,
+                        p.accent,
+                    );
+                }
+            }
             Item::Icon { x, y, geometry } => self.icon(*x, *y, geometry),
             Item::Tab {
                 page,
@@ -1422,22 +1591,33 @@ impl<T: Clone> Painter<'_, T> {
         let glyph = |r: Rect| Rect::new(x + r.x / s, y + r.y / s, r.w / s, r.h / s);
         match g.shape {
             IconShape::Fill(r) => self.fill(glyph(r), g.glyph_radius / s, self.p.accent),
-            IconShape::Pair(screens) => {
-                for r in screens {
-                    self.fill(glyph(r), g.glyph_radius / s, self.p.accent);
+            IconShape::Pair(parts) => {
+                for r in parts {
+                    // A thin part, like a screen's stand, has less to round.
+                    let radius = g.glyph_radius.min(r.w.min(r.h) / 2.0);
+                    self.fill(glyph(r), radius / s, self.p.accent);
                 }
             }
-            IconShape::Chevron(points) => self.ops.push(Op::Lines {
-                figures: vec![
+            IconShape::Chevron(points) => self.icon_lines(x, y, g, &[&points]),
+            IconShape::Turn { arc, head } => self.icon_lines(x, y, g, &[&arc, &head]),
+        }
+    }
+
+    fn icon_lines(&mut self, x: f32, y: f32, g: &IconGeometry, figures: &[&[(f32, f32)]]) {
+        let s = self.snap.scale;
+        self.ops.push(Op::Lines {
+            figures: figures
+                .iter()
+                .map(|points| {
                     points
                         .iter()
                         .map(|&(px, py)| (x + px / s, y + py / s))
-                        .collect(),
-                ],
-                width: g.stroke / s,
-                color: self.p.accent_stroke,
-            }),
-        }
+                        .collect()
+                })
+                .collect(),
+            width: g.stroke / s,
+            color: self.p.accent_stroke,
+        });
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1880,15 +2060,68 @@ mod tests {
     }
 
     #[test]
-    fn display_mode_row_closes_the_displays_group_with_the_two_screens_icon() {
+    fn the_displays_group_ends_with_display_mode_and_the_rotations() {
         let (_, displays) = GROUPS
             .iter()
             .find(|(title, _)| *title == "group.displays")
             .expect("displays group");
+        assert_eq!(displays[2], (display_mode_index(), IconGlyph::DisplayMode));
+        let turns: Vec<(Option<u32>, IconGlyph)> = displays[3..]
+            .iter()
+            .map(|&(index, glyph)| (Action::ALL[index].rotation_after(180), glyph))
+            .collect();
         assert_eq!(
-            displays.last(),
-            Some(&(display_mode_index(), IconGlyph::DisplayMode))
+            turns,
+            [
+                (Some(270), IconGlyph::RotateNext),
+                (Some(0), IconGlyph::Rotate(0)),
+                (Some(90), IconGlyph::Rotate(90)),
+                (Some(180), IconGlyph::Rotate(180)),
+                (Some(270), IconGlyph::Rotate(270)),
+            ]
         );
+    }
+
+    #[test]
+    fn rotations_show_on_a_single_screen_too() {
+        let mut m = model();
+        m.displays = 1;
+        for row in &mut m.rows {
+            row.keys.clear();
+        }
+        let layout = lay(&m);
+        for (index, action) in Action::ALL.iter().enumerate() {
+            let shown = *action != Action::DisplayMode;
+            assert_eq!(layout.has_target(Target::Pill(index)), shown, "{action:?}");
+        }
+    }
+
+    #[test]
+    fn the_update_row_says_how_often_it_checks() {
+        let mut m = model();
+        m.page = Page::General;
+        for (interval, key, on) in [
+            (Some(CheckInterval::Daily), "general.auto_update_desc", true),
+            (
+                Some(CheckInterval::Weekly),
+                "general.auto_update_weekly",
+                true,
+            ),
+            (None, "general.auto_update_desc", false),
+        ] {
+            m.auto_check = interval;
+            let layout = lay(&m);
+            let wanted = lang::t(key);
+            let described = layout
+                .content
+                .iter()
+                .any(|item| matches!(item, Item::Text { text, .. } if *text == wanted));
+            assert!(described, "{interval:?}");
+            let switched = layout.content.iter().any(|item| {
+                matches!(item, Item::Switch { target: Target::AutoUpdate, on: o, .. } if *o == on)
+            });
+            assert!(switched, "{interval:?}");
+        }
     }
 
     #[test]
@@ -2074,46 +2307,180 @@ mod tests {
         assert!(lay(&m).focus_order().contains(&(Target::CheckNow, false)));
     }
 
-    #[test]
-    fn an_update_lists_whats_new_under_its_button() {
-        let mut m = model();
-        m.page = Page::About;
-        m.update_available = true;
-        let note = |version: &str, date: &str, lines: &[&str]| ReleaseNote {
+    fn note(version: &str, date: &str, lines: &[&str]) -> ReleaseNote {
+        ReleaseNote {
             version: version.to_string(),
             date: date.to_string(),
             lines: lines.iter().map(|line| line.to_string()).collect(),
+        }
+    }
+
+    fn update_model(step: UpdateStep, notes: Vec<ReleaseNote>) -> Model {
+        let mut m = model();
+        m.update_installable = true;
+        m.update_screen = Some(UpdateScreen {
+            step,
+            heading: "Wrecktangle 9.2.0 is available".to_string(),
+            text: "You have 9.0.0. Update now?".to_string(),
+            notes,
+        });
+        m
+    }
+
+    fn lay_update(m: &Model) -> Layout<String> {
+        let snap = Snap::new(1.0);
+        let natural = layout(m, &mut FakeShaper, 480.0, 0.0, snap).natural_height;
+        layout(m, &mut FakeShaper, 480.0, natural, snap)
+    }
+
+    fn text_at(items: &[Item<String>], wanted: &str) -> (f32, f32) {
+        items
+            .iter()
+            .find_map(|item| match item {
+                Item::Text { text, x, y, .. } if text == wanted => Some((*x, *y)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{wanted} is not shown"))
+    }
+
+    #[test]
+    fn an_update_asks_above_its_notes_and_its_buttons_below() {
+        let m = update_model(
+            UpdateStep::Ask,
+            vec![
+                note("9.2.0", "2027-01-10", &["Two"]),
+                note("9.1.0", "", &["One", "One more"]),
+            ],
+        );
+        let layout = lay_update(&m);
+        let version = |v: &str| {
+            text_at(
+                &layout.content,
+                &lang::format("about.version", &[("version", v)]),
+            )
         };
-        m.update_notes = vec![
-            note("9.2.0", "2027-01-10", &["Two"]),
-            note("9.1.0", "", &["One", "One more"]),
-        ];
-        let layout = lay(&m);
-        let at = |text: &str| {
-            layout
-                .content
-                .iter()
-                .find_map(|item| match item {
-                    Item::Text { text: t, x, y, .. } if t == text => Some((*x, *y)),
-                    _ => None,
-                })
-                .unwrap_or_else(|| panic!("{text} is not on the page"))
-        };
-        let version = |v: &str| at(&lang::format("about.version", &[("version", v)]));
+        let at = |text: &str| text_at(&layout.content, text);
         let ys = [
-            layout.content_rect(Target::Update).unwrap().bottom(),
             version("9.2.0").1,
             at("Two").1,
             version("9.1.0").1,
             at("One").1,
             at("One more").1,
-            layout.content_rect(Target::Link(Link::Website)).unwrap().y,
         ];
         assert!(ys.is_sorted_by(|a, b| a < b), "{ys:?}");
-        assert!(at("2027-01-10").0 > version("9.2.0").0);
-        // The lines share one column, beside their bullets.
+        assert!(at(&lang::long_date("2027-01-10")).0 > version("9.2.0").0);
         assert_eq!(at("One").0, at("Two").0);
         assert!(at("One").0 > version("9.1.0").0);
+
+        let heading = text_at(&layout.header, "Wrecktangle 9.2.0 is available");
+        let text = text_at(&layout.header, "You have 9.0.0. Update now?");
+        assert!(heading.0 == text.0 && heading.1 < text.1 && text.1 < layout.viewport.y);
+        let rect = |target| layout.window_rect(target, 0.0).expect("shown");
+        let (update, later) = (rect(Target::Update), rect(Target::Close));
+        assert!(update.y > layout.viewport.bottom() && update.right() < later.x);
+        assert_eq!(later.right(), 480.0 - UPDATE_PADDING_X);
+        assert!(later.bottom() + UPDATE_PADDING_Y <= layout.natural_height + 1.0);
+        // They all fit, so nothing scrolls.
+        assert!(layout.content_height <= layout.viewport.h + 1.0);
+    }
+
+    #[test]
+    fn notes_that_fit_never_scroll_at_any_scale() {
+        for lines in 1..=6 {
+            let lines = vec!["A line that says what is new in this version"; lines];
+            let m = update_model(
+                UpdateStep::Ask,
+                vec![
+                    note("9.2.0", "2027-01-10", &lines),
+                    note("9.1.0", "", &["One"]),
+                ],
+            );
+            for scale in [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 3.0] {
+                let snap = Snap::new(scale);
+                let natural = layout(&m, &mut FakeShaper, 480.0, 0.0, snap).natural_height;
+                // A window has whole pixels.
+                let height = (natural * scale - 0.01).ceil() / scale;
+                let layout = layout(&m, &mut FakeShaper, 480.0, height, snap);
+                let scroll = Scroll {
+                    offset: 0.0,
+                    content: layout.content_height,
+                    viewport: layout.viewport.h,
+                };
+                let at_most = layout.viewport.h >= NOTES_MAX_HEIGHT - 3.0;
+                assert!(
+                    at_most || !scroll.scrollable(),
+                    "{} lines at {scale}: {} in {}",
+                    lines.len(),
+                    layout.content_height,
+                    layout.viewport.h
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn long_notes_scroll_in_a_window_that_stays_small() {
+        let lines = vec!["A line that says what is new in this version"; 40];
+        let m = update_model(UpdateStep::Ask, vec![note("9.2.0", "", &lines)]);
+        let layout = lay_update(&m);
+        assert!(layout.content_height > layout.viewport.h);
+        assert!(layout.viewport.h <= NOTES_MAX_HEIGHT);
+        assert!(layout.natural_height < 440.0, "{}", layout.natural_height);
+
+        // Shorter still, the buttons stay in the window.
+        let short = super::layout(&m, &mut FakeShaper, 480.0, 260.0, Snap::new(1.0));
+        let update = short.window_rect(Target::Update, 0.0).expect("shown");
+        assert!(update.bottom() <= 260.0, "{update:?}");
+    }
+
+    #[test]
+    fn installing_shows_a_bar_and_no_buttons_and_done_only_ok() {
+        let notes = || vec![note("9.2.0", "", &["Two"])];
+        let installing = lay_update(&update_model(UpdateStep::Installing, notes()));
+        let bar = |layout: &Layout<String>| {
+            layout
+                .header
+                .iter()
+                .any(|item| matches!(item, Item::Progress(_)))
+        };
+        assert!(bar(&installing) && installing.header_hits.is_empty());
+
+        let done = lay_update(&update_model(UpdateStep::Done, notes()));
+        assert!(!bar(&done) && done.has_target(Target::Close));
+        assert!(!done.has_target(Target::Update));
+    }
+
+    #[test]
+    fn without_notes_there_is_no_empty_card() {
+        let layout = lay_update(&update_model(UpdateStep::Ask, Vec::new()));
+        let card = layout
+            .header
+            .iter()
+            .any(|item| matches!(item, Item::Card(_)));
+        assert!(!card && layout.has_target(Target::Update));
+    }
+
+    #[test]
+    fn the_progress_bar_stays_inside_its_track() {
+        let layout = lay_update(&update_model(UpdateStep::Installing, Vec::new()));
+        let p = palette(Mode::Light, false, None);
+        for step in 0..=20 {
+            let ui = Interaction {
+                progress: step as f32 / 20.0,
+                ..Interaction::default()
+            };
+            let ops = paint(&layout, &ui, &Scroll::default(), &p, Snap::new(1.0));
+            let bars: Vec<Rect> = ops
+                .iter()
+                .filter_map(|op| match op {
+                    Op::Fill { rect, .. } if rect.h == PROGRESS_HEIGHT => Some(*rect),
+                    _ => None,
+                })
+                .collect();
+            for part in &bars[1..] {
+                assert!(part.x >= bars[0].x && part.right() <= bars[0].right() + 0.01);
+            }
+        }
     }
 
     #[test]
