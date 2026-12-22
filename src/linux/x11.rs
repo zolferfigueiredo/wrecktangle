@@ -66,6 +66,7 @@ pub fn shared() -> &'static Shared {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Message {
     OpenSettings,
+    OpenAbout,
     Quit,
     CheckUpdates,
     ToggleStartup,
@@ -106,6 +107,7 @@ impl Message {
                 [8, choice, 0, 0, 0]
             }
             Message::UpdatedClicked => [9, 0, 0, 0, 0],
+            Message::OpenAbout => [10, 0, 0, 0, 0],
         }
     }
 
@@ -128,6 +130,7 @@ impl Message {
                 _ => return None,
             }),
             9 => Message::UpdatedClicked,
+            10 => Message::OpenAbout,
             _ => return None,
         })
     }
@@ -189,6 +192,7 @@ mod tests {
     fn messages_survive_encoding() {
         for message in [
             Message::OpenSettings,
+            Message::OpenAbout,
             Message::Quit,
             Message::CheckUpdates,
             Message::ToggleStartup,
@@ -201,6 +205,7 @@ mod tests {
                 checked_at: 0,
             },
             Message::UpdateClicked,
+            Message::UpdatedClicked,
             Message::UpdateTimer,
             Message::SetAutoCheck(None),
             Message::SetAutoCheck(Some(CheckInterval::Daily)),

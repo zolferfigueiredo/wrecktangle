@@ -37,7 +37,7 @@ pub fn open() {
     window::show(Kind::Settings);
 }
 
-/// Opens About, which says how the check for updates goes.
+/// Opens About, which also says how the check for updates goes.
 pub fn open_about() {
     open();
     run(Command::Page(Page::About));

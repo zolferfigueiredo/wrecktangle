@@ -150,6 +150,13 @@ impl ksni::Tray for Tray {
             .into(),
             MenuItem::Separator,
             StandardItem {
+                label: lang::t("tray.about"),
+                activate: Box::new(|_: &mut Self| x11::post(Message::OpenAbout)),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            StandardItem {
                 label: lang::t("tray.check_updates"),
                 activate: Box::new(|_: &mut Self| x11::post(Message::CheckUpdates)),
                 ..Default::default()

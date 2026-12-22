@@ -161,6 +161,7 @@ fn handle_message(message: Message) -> bool {
     match message {
         Message::Quit => return false,
         Message::OpenSettings => settings::open(),
+        Message::OpenAbout => settings::open_about(),
         // An update that it finds opens the update window.
         Message::CheckUpdates => {
             settings::open_about();

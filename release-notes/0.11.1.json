@@ -1,0 +1,52 @@
+{
+  "version": "0.11.1",
+  "date": "2026-12-23",
+  "de": [
+    "Das Menü des Symbols hat jetzt den Eintrag „Über Wrecktangle“.",
+    "Windows zeigt die App in der Liste der Autostart-Apps jetzt als Wrecktangle von zolfer.com an."
+  ],
+  "en": [
+    "The tray menu now has About Wrecktangle.",
+    "Windows now lists the app as Wrecktangle by zolfer.com among the startup apps."
+  ],
+  "es": [
+    "El menú de la bandeja ahora incluye «Acerca de Wrecktangle».",
+    "Windows ahora muestra la app como Wrecktangle, de zolfer.com, en la lista de aplicaciones de inicio."
+  ],
+  "fr": [
+    "Le menu de l’icône propose désormais « À propos de Wrecktangle ».",
+    "Windows affiche désormais l’app sous le nom Wrecktangle, de zolfer.com, parmi les applications de démarrage."
+  ],
+  "it": [
+    "Il menu dell’icona ora ha la voce «Informazioni su Wrecktangle».",
+    "Windows ora mostra l’app come Wrecktangle, di zolfer.com, tra le app di avvio."
+  ],
+  "ja": [
+    "トレイメニューに「Wrecktangle について」を追加しました。",
+    "Windows のスタートアップ アプリの一覧に、zolfer.com の「Wrecktangle」として表示されるようになりました。"
+  ],
+  "ko": [
+    "이제 트레이 메뉴에 ‘Wrecktangle에 관하여’가 있습니다.",
+    "이제 Windows의 시작 앱 목록에 zolfer.com의 Wrecktangle로 표시됩니다."
+  ],
+  "pl": [
+    "W menu ikony jest teraz pozycja „O Wrecktangle”.",
+    "Na liście aplikacji autostartu system Windows pokazuje teraz aplikację jako Wrecktangle, wydawca zolfer.com."
+  ],
+  "pt": [
+    "O menu da bandeja agora tem a opção “Sobre o Wrecktangle”.",
+    "O Windows agora mostra o app como Wrecktangle, de zolfer.com, na lista de aplicativos de inicialização."
+  ],
+  "ru": [
+    "В меню значка появился пункт «О Wrecktangle».",
+    "В списке автозагружаемых приложений Windows теперь показывает название Wrecktangle и издателя zolfer.com."
+  ],
+  "uk": [
+    "У меню значка з’явився пункт «Про Wrecktangle».",
+    "У списку програм автозапуску Windows тепер показує назву Wrecktangle та видавця zolfer.com."
+  ],
+  "zh": [
+    "托盘菜单中新增了“关于 Wrecktangle”。",
+    "在 Windows 的启动应用列表中，现在显示为 zolfer.com 的 Wrecktangle。"
+  ]
+}
