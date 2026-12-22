@@ -27,15 +27,33 @@ pub const WM_APP_TAKEOVER: u32 = WM_APP + 4;
 pub const WM_APP_UPDATE_DONE: u32 = WM_APP + 5;
 
 const TIMER_UPDATE_STARTUP: usize = 1;
-const TIMER_UPDATE_DAILY: usize = 2;
+const TIMER_UPDATE_POLL: usize = 2;
+const TIMER_TRAY_ICON: usize = 3;
 const UPDATE_STARTUP_DELAY_MS: u32 = 30_000;
-const UPDATE_DAILY_INTERVAL_MS: u32 = 24 * 60 * 60 * 1000;
+const UPDATE_POLL_INTERVAL_MS: u32 = update::AUTO_CHECK_POLL_SECS as u32 * 1000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Claim {
     TakenOver,
     Reserved,
     HookFailed,
+}
+
+/// A notification that waits for the tray icon.
+struct Notice {
+    title: String,
+    text: String,
+    click: tray::Click,
+}
+
+impl Notice {
+    fn plain(text: String) -> Notice {
+        Notice {
+            title: "Wrecktangle".to_string(),
+            text,
+            click: tray::Click::Nothing,
+        }
+    }
 }
 
 struct State {
@@ -47,7 +65,10 @@ struct State {
     admin_notice_shown: bool,
     config_invalid: bool,
     update_notified: Option<String>,
-    pending_notices: Vec<String>,
+    /// Shown once the tray icon is there to show them.
+    pending_notices: Vec<Notice>,
+    /// How often adding the tray icon has failed in a row.
+    tray_failures: u32,
 }
 
 thread_local! {
@@ -115,6 +136,7 @@ pub fn init() -> windows::core::Result<HWND> {
                 config_invalid: source == config::Source::Invalid,
                 update_notified: None,
                 pending_notices: Vec::new(),
+                tray_failures: 0,
             });
         });
 
@@ -123,45 +145,37 @@ pub fn init() -> windows::core::Result<HWND> {
         let failed = register_all(hwnd);
         let mut notices = Vec::new();
         if source == config::Source::Invalid {
-            notices.push(lang::t("notify.config_invalid"));
+            notices.push(Notice::plain(lang::t("notify.config_invalid")));
         }
         if !failed.is_empty() {
-            notices.push(failed_message(&failed));
+            notices.push(Notice::plain(failed_message(&failed)));
         }
         // The installer of the last update can still be running when it
         // starts this version, so its file goes on the next start at the latest.
         update::clean_downloads();
         // The installer starts the new version with --updated after an
-        // update it ran silently.
-        if std::env::args().any(|arg| arg == "--updated") {
-            notices.push(lang::format(
-                "notify.updated",
-                &[("version", update::current_version())],
-            ));
-        }
-        // Started by the logon task, the app can run before Explorer has made
-        // the taskbar. TaskbarCreated then adds the icon and shows these.
-        if tray::add(hwnd).is_ok() {
-            show_notices(hwnd, notices);
-        } else {
-            STATE.with(|s| {
-                if let Some(state) = s.borrow_mut().as_mut() {
-                    state.pending_notices = notices;
-                }
+        // update it ran silently. The user may be busy with something else,
+        // so what's new waits for a click.
+        if update::note_version(std::env::args().any(|arg| arg == "--updated")) {
+            notices.push(Notice {
+                title: lang::t("update.complete"),
+                text: lang::format("notify.updated", &[("version", update::current_version())]),
+                click: tray::Click::WhatsNew,
             });
         }
+        STATE.with(|s| {
+            if let Some(state) = s.borrow_mut().as_mut() {
+                state.pending_notices = notices;
+            }
+        });
+        add_tray_icon(hwnd);
         SetTimer(
             Some(hwnd),
             TIMER_UPDATE_STARTUP,
             UPDATE_STARTUP_DELAY_MS,
             None,
         );
-        SetTimer(
-            Some(hwnd),
-            TIMER_UPDATE_DAILY,
-            UPDATE_DAILY_INTERVAL_MS,
-            None,
-        );
+        SetTimer(Some(hwnd), TIMER_UPDATE_POLL, UPDATE_POLL_INTERVAL_MS, None);
 
         Ok(hwnd)
     }
@@ -254,18 +268,58 @@ fn notify_update_available(hwnd: HWND) {
         None => true,
     });
     if !already_told {
-        tray::notify_update(
+        tray::notify(
             hwnd,
             "Wrecktangle",
             &lang::format("notify.update_available", &[("version", &version)]),
+            tray::Click::Update,
         );
     }
 }
 
-fn show_notices(hwnd: HWND, notices: Vec<String>) {
-    for notice in notices {
-        tray::notify(hwnd, "Wrecktangle", &notice);
+/// Adds the tray icon and shows the notices waiting for it. Started by the
+/// logon task, the app can run before Explorer has made the taskbar, or while
+/// the taskbar is still too busy to take the icon, and TaskbarCreated comes
+/// only once. So a failed try is followed by another until one works.
+fn add_tray_icon(hwnd: HWND) {
+    if tray::add(hwnd).is_ok() {
+        unsafe {
+            let _ = KillTimer(Some(hwnd), TIMER_TRAY_ICON);
+        }
+        let notices = STATE.with(|s| {
+            s.borrow_mut()
+                .as_mut()
+                .map(|state| {
+                    state.tray_failures = 0;
+                    std::mem::take(&mut state.pending_notices)
+                })
+                .unwrap_or_default()
+        });
+        for notice in notices {
+            tray::notify(hwnd, &notice.title, &notice.text, notice.click);
+        }
+        return;
     }
+    let failures = STATE.with(|s| {
+        s.borrow_mut().as_mut().map_or(0, |state| {
+            state.tray_failures = state.tray_failures.saturating_add(1);
+            state.tray_failures
+        })
+    });
+    unsafe {
+        SetTimer(
+            Some(hwnd),
+            TIMER_TRAY_ICON,
+            tray_retry_delay_ms(failures),
+            None,
+        );
+    }
+}
+
+/// The wait after a number of failures in a row: 1, 2, 4 and then every 8
+/// seconds.
+fn tray_retry_delay_ms(failures: u32) -> u32 {
+    1000 << failures.saturating_sub(1).min(3)
 }
 
 fn failed_message(failed: &[Action]) -> String {
@@ -403,7 +457,12 @@ fn run_action(hwnd: HWND, action: Action) {
         && let window_ops::ActionResult::AdminBlocked = window_ops::apply_action(action, &config)
         && !mark_admin_notice_shown()
     {
-        tray::notify(hwnd, "Wrecktangle", &lang::t("notify.admin_blocked"));
+        tray::notify(
+            hwnd,
+            "Wrecktangle",
+            &lang::t("notify.admin_blocked"),
+            tray::Click::Nothing,
+        );
     }
 }
 
@@ -439,14 +498,10 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                     unsafe {
                         let _ = KillTimer(Some(hwnd), TIMER_UPDATE_STARTUP);
                     }
-                    let config = current_config();
-                    if config.check_updates
-                        && update::auto_check_due(config.last_update_check, update::now_unix())
-                    {
-                        update::check_auto();
-                    }
+                    update::check_auto_if_due();
                 }
-                TIMER_UPDATE_DAILY if current_config().check_updates => update::check_auto(),
+                TIMER_UPDATE_POLL => update::check_auto_if_due(),
+                TIMER_TRAY_ICON => add_tray_icon(hwnd),
                 _ => {}
             }
             LRESULT(0)
@@ -457,10 +512,16 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 update_config(|config| config.last_update_check = checked_at);
             }
             crate::settings::on_update_state_changed();
-            if update::should_install_now() {
+            // Only a check the app made on its own installs without asking:
+            // the question is where what's new shows. An install reports
+            // here too, with no time of a check.
+            let auto = wparam.0 != 0;
+            if auto && update::should_install_now() {
                 update::install();
-            } else if wparam.0 != 0 {
+            } else if auto {
                 notify_update_available(hwnd);
+            } else if checked_at > 0 && matches!(update::state(), update::State::Available { .. }) {
+                crate::settings::open_update();
             }
             LRESULT(0)
         }
@@ -497,16 +558,27 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                     .map(|st| st.taskbar_created != 0 && st.taskbar_created == msg)
                     .unwrap_or(false)
             });
-            if is_taskbar_created && tray::add(hwnd).is_ok() {
-                let notices = STATE.with(|s| {
-                    s.borrow_mut()
-                        .as_mut()
-                        .map(|st| std::mem::take(&mut st.pending_notices))
-                        .unwrap_or_default()
+            if is_taskbar_created {
+                STATE.with(|s| {
+                    if let Some(state) = s.borrow_mut().as_mut() {
+                        state.tray_failures = 0;
+                    }
                 });
-                show_notices(hwnd, notices);
+                add_tray_icon(hwnd);
             }
             unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tray_icon_is_retried_soon_and_then_every_few_seconds() {
+        let delays: Vec<u32> = (1..=6).map(tray_retry_delay_ms).collect();
+        assert_eq!(delays, [1000, 2000, 4000, 8000, 8000, 8000]);
+        assert_eq!(tray_retry_delay_ms(u32::MAX), 8000);
     }
 }

@@ -17,9 +17,10 @@ const PATH: &str = "/org/freedesktop/Notifications";
 const INTERFACE: &str = "org.freedesktop.Notifications";
 
 static CONNECTION: OnceLock<Option<Connection>> = OnceLock::new();
-// Clicking a notification reports its id, so only a click on the update
-// notification opens About with the update's notes.
+// Clicking a notification reports its id, which tells what to open: the
+// available update, or what's new after one.
 static UPDATE_ID: AtomicU32 = AtomicU32::new(0);
+static UPDATED_ID: AtomicU32 = AtomicU32::new(0);
 
 fn connection() -> Option<&'static Connection> {
     CONNECTION
@@ -44,15 +45,18 @@ fn listen_for_clicks(connection: Connection) {
             for message in signals {
                 if let Ok((id, _action)) = message.body().deserialize::<(u32, String)>()
                     && id != 0
-                    && id == UPDATE_ID.load(Ordering::Relaxed)
                 {
-                    x11::post(Message::UpdateClicked);
+                    if id == UPDATE_ID.load(Ordering::Relaxed) {
+                        x11::post(Message::UpdateClicked);
+                    } else if id == UPDATED_ID.load(Ordering::Relaxed) {
+                        x11::post(Message::UpdatedClicked);
+                    }
                 }
             }
         });
 }
 
-fn send(body: &str, actions: &[&str]) -> Option<u32> {
+fn send(title: &str, body: &str, actions: &[&str]) -> Option<u32> {
     let connection = connection()?;
     let hints: HashMap<&str, Value> =
         HashMap::from([("desktop-entry", Value::from("wrecktangle"))]);
@@ -66,7 +70,7 @@ fn send(body: &str, actions: &[&str]) -> Option<u32> {
                 "Wrecktangle",
                 0u32,
                 "wrecktangle",
-                "Wrecktangle",
+                title,
                 body,
                 actions,
                 hints,
@@ -78,14 +82,21 @@ fn send(body: &str, actions: &[&str]) -> Option<u32> {
 }
 
 pub fn notify(message: &str) {
-    let _ = send(message, &[]);
+    let _ = send("Wrecktangle", message, &[]);
 }
 
-/// A notification that opens About, with what's new and the download, when
-/// clicked.
+/// A notification that opens the available update when clicked.
 pub fn notify_update(message: &str) {
     let label = lang::t("button.download");
-    if let Some(id) = send(message, &["default", &label]) {
+    if let Some(id) = send("Wrecktangle", message, &["default", &label]) {
         UPDATE_ID.store(id, Ordering::Relaxed);
+    }
+}
+
+/// A notification after an update, which opens what's new when clicked.
+pub fn notify_updated(title: &str, message: &str) {
+    let label = lang::t("button.ok");
+    if let Some(id) = send(title, message, &["default", &label]) {
+        UPDATED_ID.store(id, Ordering::Relaxed);
     }
 }

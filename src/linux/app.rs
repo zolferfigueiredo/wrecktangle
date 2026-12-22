@@ -89,6 +89,12 @@ pub fn init() {
     if !failed.is_empty() {
         notify::notify(&failed_message(&failed));
     }
+    if update::note_version(false) {
+        notify::notify_updated(
+            &lang::t("update.complete"),
+            &lang::format("notify.updated", &[("version", update::current_version())]),
+        );
+    }
     start_update_timer();
 }
 
@@ -155,10 +161,21 @@ fn handle_message(message: Message) -> bool {
     match message {
         Message::Quit => return false,
         Message::OpenSettings => settings::open(),
-        Message::CheckUpdates => update::check_now(),
+        // An update that it finds opens the update window.
+        Message::CheckUpdates => {
+            settings::open_about();
+            update::check_now();
+            settings::on_update_state_changed();
+        }
         Message::ToggleStartup => {
             let _ = startup::toggle();
             tray::refresh();
+            settings::on_tray_choice();
+        }
+        Message::SetAutoCheck(interval) => {
+            update::set_auto_check(interval);
+            tray::set_auto_check(update::auto_check());
+            settings::on_tray_choice();
         }
         Message::UpdateDone { auto, checked_at } => {
             if checked_at > 0 {
@@ -167,18 +184,13 @@ fn handle_message(message: Message) -> bool {
             settings::on_update_state_changed();
             if auto {
                 notify_update_available();
+            } else if matches!(update::state(), update::State::Available { .. }) {
+                settings::open_update();
             }
         }
-        Message::UpdateClicked => settings::open_about(),
-        Message::UpdateTimer { startup } => {
-            let config = current_config();
-            if config.check_updates
-                && (!startup
-                    || update::auto_check_due(config.last_update_check, update::now_unix()))
-            {
-                update::check_auto();
-            }
-        }
+        Message::UpdateClicked => settings::open_update(),
+        Message::UpdatedClicked => settings::open_whats_new(),
+        Message::UpdateTimer => update::check_auto_if_due(),
     }
     true
 }
@@ -199,10 +211,9 @@ fn start_update_timer() {
         .name("update-timer".to_string())
         .spawn(|| {
             std::thread::sleep(UPDATE_STARTUP_DELAY);
-            x11::post(Message::UpdateTimer { startup: true });
             loop {
-                std::thread::sleep(Duration::from_secs(update::AUTO_CHECK_INTERVAL_SECS));
-                x11::post(Message::UpdateTimer { startup: false });
+                x11::post(Message::UpdateTimer);
+                std::thread::sleep(Duration::from_secs(update::AUTO_CHECK_POLL_SECS));
             }
         });
 }

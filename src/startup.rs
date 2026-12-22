@@ -10,7 +10,7 @@ use windows::Win32::Foundation::{E_FAIL, ERROR_FILE_NOT_FOUND, WIN32_ERROR};
 #[cfg(windows)]
 use windows::Win32::Security::Authentication::Identity::{GetUserNameExW, NameSamCompatible};
 #[cfg(windows)]
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
 #[cfg(windows)]
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_SAM_FLAGS, REG_SZ, RegCloseKey,
@@ -21,9 +21,15 @@ use windows::Win32::System::TaskScheduler::{
     ITaskFolder, ITaskService, TASK_CREATE_OR_UPDATE, TASK_LOGON_INTERACTIVE_TOKEN, TaskScheduler,
 };
 #[cfg(windows)]
+use windows::Win32::System::Threading::{GetStartupInfoW, STARTF_TITLEISLINKNAME, STARTUPINFOW};
+#[cfg(windows)]
 use windows::Win32::System::Variant::VARIANT;
 #[cfg(windows)]
-use windows::core::{BSTR, Error, HRESULT, PCWSTR, PWSTR, w};
+use windows::Win32::UI::Shell::{
+    FOLDERID_CommonStartup, FOLDERID_Startup, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+};
+#[cfg(windows)]
+use windows::core::{BSTR, Error, GUID, HRESULT, PCWSTR, PWSTR, w};
 
 #[cfg(windows)]
 const RUN_KEY_PATH: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
@@ -108,6 +114,20 @@ pub fn task_xml(account: &str, command: &str) -> String {
 /// are case-insensitive.
 pub fn same_command(value: &str, command: &str) -> bool {
     value.trim().to_lowercase() == command.trim().to_lowercase()
+}
+
+/// Whether `link`, the shortcut a program was started from, is in one of
+/// `folders`. Paths on Windows are case-insensitive.
+#[cfg(any(windows, test))]
+fn in_folder(link: &str, folders: &[String]) -> bool {
+    let link = link.to_lowercase();
+    folders.iter().any(|folder| {
+        let folder = folder.trim_end_matches('\\').to_lowercase();
+        !folder.is_empty()
+            && link
+                .strip_prefix(&folder)
+                .is_some_and(|rest| rest.starts_with('\\'))
+    })
 }
 
 /// The XDG autostart entry that runs `exe` when the user signs in.
@@ -279,6 +299,34 @@ pub fn toggle() -> std::io::Result<bool> {
     let enabled = !is_enabled();
     set_enabled(enabled)?;
     Ok(enabled)
+}
+
+#[cfg(windows)]
+fn known_folder(id: &GUID) -> Option<String> {
+    unsafe {
+        let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let text = path.to_string().ok();
+        CoTaskMemFree(Some(path.0 as *const _));
+        text
+    }
+}
+
+/// Whether Windows started this process from a shortcut in a Startup folder,
+/// as it does at sign-in. Explorer names the shortcut it launched in the
+/// startup info's title.
+#[cfg(windows)]
+pub fn from_startup_folder() -> bool {
+    let mut info = STARTUPINFOW::default();
+    unsafe { GetStartupInfoW(&mut info) };
+    if !info.dwFlags.contains(STARTF_TITLEISLINKNAME) || info.lpTitle.is_null() {
+        return false;
+    }
+    let link = unsafe { info.lpTitle.to_string() }.unwrap_or_default();
+    let folders: Vec<String> = [FOLDERID_Startup, FOLDERID_CommonStartup]
+        .iter()
+        .filter_map(known_folder)
+        .collect();
+    in_folder(&link, &folders)
 }
 
 #[cfg(windows)]
@@ -531,6 +579,30 @@ mod tests {
         assert!(xml.contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>"));
         assert!(xml.contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"));
         assert!(xml.contains("<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>"));
+    }
+
+    #[test]
+    fn a_shortcut_in_a_startup_folder_is_a_start_at_sign_in() {
+        let folders = [
+            "C:\\Users\\z\\Start Menu\\Programs\\Startup".to_string(),
+            "C:\\ProgramData\\Start Menu\\Programs\\StartUp\\".to_string(),
+        ];
+        for link in [
+            "C:\\Users\\z\\Start Menu\\Programs\\Startup\\Wrecktangle.lnk",
+            "c:\\users\\Z\\start menu\\programs\\startup\\W.lnk",
+            "C:\\ProgramData\\Start Menu\\Programs\\Startup\\W.lnk",
+        ] {
+            assert!(in_folder(link, &folders), "{link}");
+        }
+        for link in [
+            "",
+            "C:\\Users\\z\\Start Menu\\Programs\\Wrecktangle.lnk",
+            "C:\\Users\\z\\Start Menu\\Programs\\Startup tools\\W.lnk",
+            "C:\\Users\\z\\Desktop\\Wrecktangle.lnk",
+        ] {
+            assert!(!in_folder(link, &folders), "{link}");
+        }
+        assert!(!in_folder("C:\\W.lnk", &[String::new()]));
     }
 
     #[test]

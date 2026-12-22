@@ -47,6 +47,13 @@ pub fn apply_action(action: Action, config: &Config) -> ActionResult {
             ActionResult::Failed
         };
     }
+    if action.rotation_after(0).is_some() {
+        return if super::rotate::turn_screen_under_pointer(action) {
+            ActionResult::Applied
+        } else {
+            ActionResult::Failed
+        };
+    }
     let Some(window) = active_window() else {
         return ActionResult::NoTarget;
     };

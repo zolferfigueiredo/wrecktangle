@@ -1,21 +1,25 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows::Win32::Devices::Display::{
     DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_PATH_INFO, GetDisplayConfigBufferSizes, QDC_ALL_PATHS,
     QueryDisplayConfig,
 };
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, HANDLE, HWND, LPARAM, RECT,
+    CloseHandle, ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, HANDLE, HWND, LPARAM, POINT, RECT,
 };
 use windows::Win32::Graphics::Dwm::{
     DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_VISIBLE_FRAME_BORDER_THICKNESS,
     DwmGetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MonitorFromWindow,
+    CDS_UPDATEREGISTRY, ChangeDisplaySettingsExW, DEVMODE_DISPLAY_ORIENTATION, DEVMODEW,
+    DISP_CHANGE_SUCCESSFUL, DM_DISPLAYORIENTATION, DM_PELSHEIGHT, DM_PELSWIDTH,
+    ENUM_CURRENT_SETTINGS, ENUM_DISPLAY_SETTINGS_FLAGS, EnumDisplayMonitors,
+    EnumDisplaySettingsExW, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
 };
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Threading::{
@@ -24,10 +28,10 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GA_ROOT, GetAncestor, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect,
-    GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
-    SM_CMONITORS, SW_MAXIMIZE, SW_RESTORE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOZORDER,
-    SetWindowPos, ShowWindow,
+    GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+    GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow, IsWindowVisible,
+    IsZoomed, SM_CMONITORS, SW_MAXIMIZE, SW_RESTORE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOZORDER,
+    SetCursorPos, SetWindowPos, ShowWindow,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -53,6 +57,9 @@ enum MoveOutcome {
 pub fn apply_action(action: Action, config: &Config) -> ActionResult {
     if action == Action::DisplayMode {
         return open_project_menu();
+    }
+    if action.rotation_after(0).is_some() {
+        return rotate_screen(action);
     }
     let Some(hwnd) = foreground_target() else {
         return ActionResult::NoTarget;
@@ -100,6 +107,95 @@ fn open_project_menu() -> ActionResult {
     } else {
         ActionResult::Failed
     }
+}
+
+static ROTATING: AtomicBool = AtomicBool::new(false);
+
+// Turns the screen under the pointer. A change of mode can take seconds, and
+// a UI thread that long away would hold up every key while the takeover hook
+// is installed, so it runs on a thread of its own, one turn at a time.
+fn rotate_screen(action: Action) -> ActionResult {
+    if ROTATING.swap(true, Ordering::AcqRel) {
+        return ActionResult::NoOp;
+    }
+    let spawned = std::thread::Builder::new()
+        .name("rotate".to_string())
+        .spawn(move || {
+            turn_screen_under_pointer(action);
+            ROTATING.store(false, Ordering::Release);
+        });
+    if spawned.is_err() {
+        ROTATING.store(false, Ordering::Release);
+        return ActionResult::Failed;
+    }
+    ActionResult::Applied
+}
+
+fn turn_screen_under_pointer(action: Action) -> Option<()> {
+    unsafe {
+        let mut pointer = POINT::default();
+        GetCursorPos(&mut pointer).ok()?;
+        let mut info = MONITORINFOEXW::default();
+        info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+        let monitor = MonitorFromPoint(pointer, MONITOR_DEFAULTTONEAREST);
+        GetMonitorInfoW(
+            monitor,
+            &mut info as *mut MONITORINFOEXW as *mut MONITORINFO,
+        )
+        .as_bool()
+        .then_some(())?;
+        let device = info.szDevice;
+        let device = PCWSTR(device.as_ptr());
+
+        let before = current_mode(device)?;
+        let mut mode = before;
+        // DMDO_DEFAULT, DMDO_90, DMDO_180 and DMDO_270 are 0 to 3.
+        let from = mode.Anonymous1.Anonymous2.dmDisplayOrientation.0 * 90;
+        let to = action.rotation_after(from)?;
+        if to == from {
+            return Some(());
+        }
+        // Windows refuses a quarter turn that leaves width and height as
+        // they were: the panel has no such mode.
+        (mode.dmPelsWidth, mode.dmPelsHeight) =
+            layout::turned_size(mode.dmPelsWidth, mode.dmPelsHeight, from, to);
+        mode.Anonymous1.Anonymous2.dmDisplayOrientation = DEVMODE_DISPLAY_ORIENTATION(to / 90);
+        mode.dmFields = DM_DISPLAYORIENTATION | DM_PELSWIDTH | DM_PELSHEIGHT;
+        let changed = ChangeDisplaySettingsExW(device, Some(&mode), None, CDS_UPDATEREGISTRY, None);
+        if changed != DISP_CHANGE_SUCCESSFUL {
+            return None;
+        }
+        // The next press turns the screen under the pointer, so it must not
+        // end up on the one beside it.
+        let after = current_mode(device)?;
+        let (x, y) = layout::carry_point(
+            (pointer.x, pointer.y),
+            mode_rect(&before),
+            mode_rect(&after),
+        );
+        SetCursorPos(x, y).ok()
+    }
+}
+
+fn current_mode(device: PCWSTR) -> Option<DEVMODEW> {
+    let mut mode = DEVMODEW {
+        dmSize: std::mem::size_of::<DEVMODEW>() as u16,
+        ..Default::default()
+    };
+    let flags = ENUM_DISPLAY_SETTINGS_FLAGS(0);
+    unsafe { EnumDisplaySettingsExW(device, ENUM_CURRENT_SETTINGS, &mut mode, flags) }
+        .as_bool()
+        .then_some(mode)
+}
+
+fn mode_rect(mode: &DEVMODEW) -> Rect {
+    let position = unsafe { mode.Anonymous1.Anonymous2.dmPosition };
+    Rect::new(
+        position.x,
+        position.y,
+        mode.dmPelsWidth as i32,
+        mode.dmPelsHeight as i32,
+    )
 }
 
 /// Screens plugged in, whether Windows shows anything on them or not. Unlike
