@@ -43,6 +43,14 @@ Rust.
   (Win32, Direct2D) and `linux/settings/window.rs` and
   `linux/settings/gfx.rs` (X11, tiny-skia, cosmic-text) only translate
   events and draw the operations.
+- The update window (`window::Kind::Update`) is drawn by the same code from
+  `Model::update_screen` (`ui::view::update_window`): it asks before an
+  update, shows its progress, and lists what an update brought. Its layout,
+  texts and rules match WeeJ's update window and the macOS apps' one, so
+  change them together. Only a check the app makes on its own installs
+  without asking; after an update the window waits for a click on the
+  notification. `Config::last_version` (`update::note_version`) tells an
+  update from a restart.
 - The Linux build lives in `src/linux/` and answers to the same module names
   as the Windows one (`crate::app` is `linux::app` there), so shared code
   such as `update` calls the same functions on both.
@@ -50,6 +58,20 @@ Rust.
   (the window manager's decorations) minus `_GTK_FRAME_EXTENTS` (a CSD
   window's invisible shadow), as `linux/window_ops.rs` `visible_from` does.
   Never tile the client rect alone.
+- Adding the tray icon can fail while Explorer is still starting, and
+  `TaskbarCreated` comes only once. `add_tray_icon` in `src/app.rs` therefore
+  tries again on a timer until `tray::add` works; don't treat one failure as
+  final.
+- A second start opens Settings in the running copy, except one that Windows
+  makes at sign-in from a shortcut in a Startup folder
+  (`startup::from_startup_folder`).
+- The Rotate actions count clockwise turns of the monitor itself, which is
+  what both `DMDO_90` and RandR's `ROTATE_90` mean, so degrees map one to one.
+  On Windows the change runs on its own thread (`rotate_screen` in
+  `src/window_ops.rs`), because it can take seconds and the UI thread also
+  serves the keyboard hook. On Linux `linux/rotate.rs` moves the screens
+  beside the turned one itself (`layout::make_room`), which Windows does on
+  its own.
 - On Linux only the main thread reads X events or touches app state. Other
   threads (tray, notifications, update check, timer, signals) post a
   ClientMessage with `x11::post`. The desktop theme watchers in
@@ -112,7 +134,9 @@ plus `SHA256SUMS` and `latest.json`. Every version needs
 `release-notes/<version>.json` (CI, the Release workflow and `release.ps1`
 check it): `latest.json` carries all of them, and the update check
 reads the new release's `latest.json` (`update::release_notes`) to list
-what's new on About, which the update notification opens. The release text is
+what's new in the update window. `build.rs` also puts every
+`release-notes/*.json` in the app, which shows them after an update
+(`update::notes_since_update`). The release text is
 the English lines. There are no unversioned copies. The
 update check looks for the installer named after the release's tag and the
 running build's architecture (`installer_name` and `ARCH` in

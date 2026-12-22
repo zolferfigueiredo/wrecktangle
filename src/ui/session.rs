@@ -5,7 +5,9 @@
 //! they have let go of their own state.
 
 use super::palette::Palette;
-use super::view::{self, Interaction, Layout, Model, Op, PAGES, Page, Shaper, Target};
+use super::view::{
+    self, Interaction, Layout, Model, Op, PAGES, Page, Shaper, Target, UpdateScreen, UpdateStep,
+};
 use super::{Rect, Scroll, Snap, focus_step};
 use crate::theme::Theme;
 
@@ -31,7 +33,11 @@ pub enum Command {
     SetAutoInstall(bool),
     SetBlockSnap(bool),
     CheckNow,
+    /// Opens the update window.
+    ShowUpdate,
     Update,
+    /// Closes the update window.
+    Close,
     OpenUrl(&'static str),
 }
 
@@ -43,6 +49,7 @@ pub enum Key {
     Space,
     Up,
     Down,
+    Escape,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -221,11 +228,13 @@ impl<T: Clone> Session<T> {
             Target::Colors => Command::SetColors(!self.model.wrecktangle_colors),
             Target::Size(index) => Command::ToggleSize(index),
             Target::Startup => Command::SetStartup(!self.model.startup),
-            Target::AutoUpdate => Command::SetAutoUpdate(!self.model.auto_update),
+            Target::AutoUpdate => Command::SetAutoUpdate(self.model.auto_check.is_none()),
             Target::AutoInstall => Command::SetAutoInstall(!self.model.auto_install),
             Target::BlockSnap => Command::SetBlockSnap(!self.model.block_windows_snap),
             Target::CheckNow => Command::CheckNow,
+            Target::Update if self.model.update_screen.is_none() => Command::ShowUpdate,
             Target::Update => Command::Update,
+            Target::Close => Command::Close,
             Target::Link(link) => Command::OpenUrl(link.url()),
         }
     }
@@ -234,6 +243,45 @@ impl<T: Clone> Session<T> {
     pub fn update(&mut self, change: impl FnOnce(&mut Model)) {
         change(&mut self.model);
         self.relayout();
+    }
+
+    /// Shows `screen` in the update window. Enter takes its main button, and
+    /// the notes stay where they were scrolled to while they are the same.
+    pub fn set_update_screen(&mut self, screen: UpdateScreen) {
+        let old = self.model.update_screen.as_ref();
+        if old.is_none_or(|old| old.notes != screen.notes) {
+            self.offsets = Default::default();
+        }
+        if old.is_none_or(|old| old.step != screen.step) {
+            self.ui.focus = Some(match screen.step {
+                UpdateStep::Done => Target::Close,
+                _ => Target::Update,
+            });
+        }
+        self.model.update_screen = Some(screen);
+        self.relayout();
+    }
+
+    pub fn update_step(&self) -> Option<UpdateStep> {
+        self.model.update_screen.as_ref().map(|screen| screen.step)
+    }
+
+    /// The window height that shows all of it at `width`, in DIPs.
+    pub fn natural_height<S: Shaper<Text = T>>(
+        &self,
+        shaper: &mut S,
+        width: f32,
+        snap: Snap,
+    ) -> f32 {
+        view::layout(&self.model, shaper, width, 0.0, snap).natural_height
+    }
+
+    /// Moves the progress bar to `part` of its round. Linux opens the
+    /// download in the browser instead of installing it.
+    #[cfg(any(windows, test))]
+    pub fn set_progress(&mut self, part: f32) {
+        self.ui.progress = part;
+        self.dirty = true;
     }
 
     /// Switches the page; false if it was already showing.
@@ -367,7 +415,8 @@ impl<T: Clone> Session<T> {
         repeat: bool,
     ) -> (bool, Option<Command>) {
         match key {
-            Key::Tab if ctrl => {
+            // The update window has no pages.
+            Key::Tab if ctrl && self.model.update_screen.is_none() => {
                 let i = page_index(self.model.page);
                 let n = PAGES.len();
                 let page = PAGES[if shift { (i + n - 1) % n } else { (i + 1) % n }];
@@ -420,9 +469,19 @@ impl<T: Clone> Session<T> {
                         step(self.model.theme.index(), Theme::ALL.len())
                             .map(|i| Command::SetTheme(Theme::ALL[i])),
                     ),
+                    // The notes, which nothing in them can take the focus of.
+                    _ if self.model.update_screen.is_some() => {
+                        self.wheel(if key == Key::Up { 1.0 } else { -1.0 }, Some(3.0));
+                        (true, None)
+                    }
                     _ => (false, None),
                 }
             }
+            // An update that is being installed can't be put off anymore.
+            Key::Escape => match self.update_step() {
+                Some(UpdateStep::Ask | UpdateStep::Done) => (true, Some(Command::Close)),
+                _ => (false, None),
+            },
         }
     }
 }
@@ -460,7 +519,7 @@ mod tests {
                 label: "Left".into(),
                 ..Row::default()
             };
-            13
+            crate::layout::Action::ALL.len()
         ];
         s.model.displays = 2;
         s.ensure_layout(&mut FakeShaper, 640.0, 400.0, Snap::new(1.0));
@@ -574,5 +633,46 @@ mod tests {
         s.mouse_leave();
         assert!(s.take_dirty());
         assert_eq!(s.ui.hover, None);
+    }
+
+    fn update_screen(step: UpdateStep) -> UpdateScreen {
+        UpdateScreen {
+            step,
+            heading: "Heading".to_string(),
+            text: "Text".to_string(),
+            notes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn enter_and_escape_answer_the_update_window() {
+        let mut s: Session<String> = Session::default();
+        let mut press = |step, key| {
+            s.set_update_screen(update_screen(step));
+            s.ensure_layout(&mut FakeShaper, 480.0, 300.0, Snap::new(1.0));
+            s.key(key, false, false, false).1
+        };
+        assert_eq!(press(UpdateStep::Ask, Key::Enter), Some(Command::Update));
+        assert_eq!(press(UpdateStep::Ask, Key::Escape), Some(Command::Close));
+        assert_eq!(press(UpdateStep::Done, Key::Enter), Some(Command::Close));
+        assert_eq!(press(UpdateStep::Done, Key::Escape), Some(Command::Close));
+        // Nothing to press while it installs.
+        assert_eq!(press(UpdateStep::Installing, Key::Escape), None);
+        assert_eq!(press(UpdateStep::Installing, Key::Enter), None);
+    }
+
+    #[test]
+    fn about_opens_the_update_window_instead_of_installing() {
+        let mut s: Session<String> = Session::default();
+        s.update(|m| {
+            m.page = Page::About;
+            m.update_available = true;
+        });
+        s.ensure_layout(&mut FakeShaper, 640.0, 900.0, Snap::new(1.0));
+        s.ui.focus = Some(Target::Update);
+        assert_eq!(
+            s.key(Key::Enter, false, false, false).1,
+            Some(Command::ShowUpdate)
+        );
     }
 }

@@ -6,12 +6,13 @@
 use std::sync::OnceLock;
 
 use ksni::blocking::{Handle, TrayMethods};
-use ksni::menu::{CheckmarkItem, StandardItem};
+use ksni::menu::{CheckmarkItem, StandardItem, SubMenu};
 use ksni::{Icon, MenuItem, ToolTip};
 
 use super::x11::{self, Message};
 use super::{app, desktop};
 use crate::theme::{self, Mode, Theme};
+use crate::update::{self, CheckInterval};
 use crate::{lang, startup};
 
 /// The Settings window's icon, in the logo's colors.
@@ -39,10 +40,11 @@ const BLACK_PNGS: [&[u8]; 6] = [
     include_bytes!("../../assets/wrecktangle-tray-black-64.png"),
 ];
 
-/// The Theme setting, kept here because ksni asks for the icon on its own
-/// thread, away from the config.
+/// The settings the icon and menu show, kept here because ksni asks for them
+/// on its own thread, away from the config.
 struct Tray {
     theme: Theme,
+    auto_check: Option<CheckInterval>,
 }
 
 static HANDLE: OnceLock<Handle<Tray>> = OnceLock::new();
@@ -117,16 +119,24 @@ impl ksni::Tray for Tray {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
+        let choices = update::AUTO_CHECK_CHOICES
+            .into_iter()
+            .map(|(key, interval)| {
+                CheckmarkItem {
+                    label: lang::t(key),
+                    checked: interval == self.auto_check,
+                    activate: Box::new(move |_: &mut Self| {
+                        x11::post(Message::SetAutoCheck(interval))
+                    }),
+                    ..Default::default()
+                }
+                .into()
+            })
+            .collect();
         vec![
             StandardItem {
                 label: lang::t("tray.settings"),
                 activate: Box::new(|_: &mut Self| x11::post(Message::OpenSettings)),
-                ..Default::default()
-            }
-            .into(),
-            StandardItem {
-                label: lang::t("tray.check_updates"),
-                activate: Box::new(|_: &mut Self| x11::post(Message::CheckUpdates)),
                 ..Default::default()
             }
             .into(),
@@ -135,6 +145,19 @@ impl ksni::Tray for Tray {
                 label: lang::t("tray.startup"),
                 checked: startup::is_enabled(),
                 activate: Box::new(|_: &mut Self| x11::post(Message::ToggleStartup)),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            StandardItem {
+                label: lang::t("tray.check_updates"),
+                activate: Box::new(|_: &mut Self| x11::post(Message::CheckUpdates)),
+                ..Default::default()
+            }
+            .into(),
+            SubMenu {
+                label: lang::t("tray.auto_check"),
+                submenu: choices,
                 ..Default::default()
             }
             .into(),
@@ -156,6 +179,7 @@ pub fn start() -> bool {
     desktop::start();
     let tray = Tray {
         theme: app::current_config().theme,
+        auto_check: update::auto_check(),
     };
     match tray.assume_sni_available(true).spawn() {
         Ok(handle) => HANDLE.set(handle).is_ok(),
@@ -167,6 +191,13 @@ pub fn start() -> bool {
 pub fn set_theme(theme: Theme) {
     if let Some(handle) = HANDLE.get() {
         handle.update(|tray| tray.theme = theme);
+    }
+}
+
+/// How often updates are looked for changed.
+pub fn set_auto_check(interval: Option<CheckInterval>) {
+    if let Some(handle) = HANDLE.get() {
+        handle.update(|tray| tray.auto_check = interval);
     }
 }
 

@@ -72,7 +72,7 @@ from the [releases](https://github.com/zolferfigueiredo/wrecktangle/releases):
 | Any other | `Wrecktangle-<version>-x86_64.AppImage` | `chmod +x` it, then run it |
 | Any, without root | `Wrecktangle-<version>-x86_64-linux.tar.gz` | unpack it, then run `./install.sh` (installs into `~/.local`) |
 
-Then start **Wrecktangle** from the menu, open **Settings…** from its tray
+Then start **Wrecktangle** from the menu, open **Settings** from its tray
 icon and turn on **Launch at startup**. If it was on in another copy, such
 as an older install or a build from source, the copy you install takes it
 over when it starts. To update, install the newer file the same way;
@@ -113,6 +113,12 @@ moves the "Launch at startup" entry to the new exe. The old `wectangle.exe` and
   modifiers to pick one. On Linux it opens Xfce's display dialog. Its row
   appears once 2 or more screens are connected, and it has no shortcut until
   you set one.
+- **Rotate a screen.** Turn the screen the pointer is on with a shortcut:
+  **Rotate clockwise** steps a quarter turn at a time, and **Rotate to** 0°,
+  90°, 180° or 270° goes straight there. The angle is how far the monitor
+  itself is turned clockwise, so a monitor stood on its left side needs 270°
+  and one on its right side 90°. None of them has a shortcut until you set
+  one.
 - **Can quiet Windows' Win+Arrow keys.** On Windows, turn on **Block
   Windows' Win+Arrow keys** in Settings and Win+Arrow and Win+Shift+Arrow stop snapping,
   maximizing, minimizing and moving windows. Shortcuts you set on those keys
@@ -133,14 +139,17 @@ moves the "Launch at startup" entry to the new exe. The old `wectangle.exe` and
   Polski, Português, Русский, Українська, 中文, 日本語 and 한국어. The first run
   follows the system's display language, and **Language** in Settings switches
   Settings, the tray menu and notifications at once.
-- **Keeps itself up to date.** It checks GitHub once a day or on demand. The
+- **Keeps itself up to date.** It checks GitHub daily, weekly or only on
+  demand. The
   installed Windows copy updates itself while **Install updates
   automatically** is on; otherwise, and on Linux, a notification links to the
   download.
 - **No admin rights.** Unless the window you want to move runs as administrator
   (see [Limitations](#limitations)).
-- **Lives in the tray.** Opening it again while it runs brings up Settings
-  instead of a second copy.
+- **Lives in the tray.** Its menu opens Settings, turns **Launch at startup**
+  on and off, checks for updates and sets how often to check. Opening
+  Wrecktangle again while it runs brings up Settings instead of a second
+  copy.
 
 ## Default shortcuts
 
@@ -159,6 +168,8 @@ moves the "Launch at startup" entry to the new exe. The old `wectangle.exe` and
 | Next display | Ctrl+Alt+Win+Right |
 | Previous display | Ctrl+Alt+Win+Left |
 | Display mode | Not set |
+| Rotate clockwise | Not set |
+| Rotate to 0°, 90°, 180° or 270° | Not set |
 
 Every shortcut can be changed in Settings, from the tray icon. On Linux, Win
 is the Super key, and Settings calls it Super.
@@ -207,16 +218,17 @@ app". Ctrl+Alt+F1 to F12 and Ctrl+Alt+Backspace belong to the X server.
 <summary><b>Updates</b></summary>
 
 Wrecktangle asks `api.github.com` for the latest release of this repository 30
-seconds after it starts, if 24 hours have passed since the last check, and
-then every 24 hours. When a newer version exists:
+seconds after it starts and once an hour after that, but only when a day has
+passed since the last check, or a week if you chose **Weekly**. When a newer
+version exists:
 
 - The installed Windows copy downloads the new installer, checks it against
   the release's `SHA256SUMS`, runs it and starts again, while **Install
   updates automatically** is on. Otherwise, and for the portable copy, a
-  notification says so. Clicking it opens About, which lists what's new in
-  each version since yours, in the app's language, above **Update now**
-  (or **Download**, which opens the installer).
-- On Linux, the notification opens the same list, and **Download** there
+  notification says so. Clicking it opens a window that lists what's new in
+  each version since yours, in the app's language, above **Update Now**
+  (or **Download**, which opens the installer) and **Later**.
+- On Linux, the notification opens the same window, and **Download** there
   downloads the same kind of file you installed from, for your processor:
   the `.deb`, the `.rpm`, the AppImage, or the `.tar.gz` for a copy in
   `~/.local`. Install it the same way. A copy that runs from anywhere else,
@@ -225,14 +237,21 @@ then every 24 hours. When a newer version exists:
 The list comes from the new release's `latest.json`, downloaded from
 `github.com` after the check finds it.
 
+After an update, a notification says which version you now have. Clicking it
+opens the same window with what the update brought. Those notes come with the
+app, so this needs no connection.
+
 **Betas.** A beta, a version such as 0.9.0-beta.1, asks for every release,
 so it hears about newer betas and releases. Every other copy asks only for
 the latest release, which GitHub never sets to a beta, so it never hears
 about one.
 
-Turn the automatic check off with "Check for updates automatically" in the
-App section of Settings. The tray menu's "Check for updates..." and the
-"Check for updates..." button on About check on demand.
+**Check automatically** in the tray menu sets how often: **Daily**,
+**Weekly** or **Never**. "Check for updates automatically" in the App section
+of Settings turns the same check on and off. The tray menu's "Check for
+updates..." and the
+"Check for updates..." button on About check on demand. Such a check always
+asks before it installs, in the same window.
 
 </details>
 
@@ -244,8 +263,8 @@ Settings are stored at `%APPDATA%\Wrecktangle\config.json`, or on Linux at
 cycle, the shortcut assigned to each action, `language` (a two letter code),
 `theme` (`system`, `light` or `dark`; default `system`),
 `wrecktangle_colors` (default `false`), `block_windows_snap` (default
-`false`), `check_updates` (default `true`) and
-`last_update_check` (a Unix time in seconds, maintained by Wrecktangle).
+`false`), `check_updates` (default `true`), `check_interval` (`daily` or
+`weekly`; default `daily`) and `last_update_check` (a Unix time in seconds, maintained by Wrecktangle).
 
 Edit it through the Settings window; a hand-edited file that fails to parse
 falls back to defaults with a notification, and is left untouched until you

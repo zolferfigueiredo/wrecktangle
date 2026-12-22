@@ -6,6 +6,7 @@ pub mod app;
 pub mod desktop;
 pub mod hotkeys;
 pub mod notify;
+pub mod rotate;
 pub mod settings;
 pub mod tray;
 pub mod window_ops;

@@ -99,6 +99,10 @@ pub enum IconGlyph {
     Previous,
     /// Two screens side by side.
     DisplayMode,
+    /// An arrow going around clockwise.
+    RotateNext,
+    /// A screen on its stand, turned clockwise by this many degrees.
+    Rotate(u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -106,7 +110,15 @@ pub enum IconShape {
     Fill(Rect),
     Chevron([(f32, f32); 3]),
     Pair([Rect; 2]),
+    /// An open circle and the arrowhead at its end.
+    Turn {
+        arc: [(f32, f32); TURN_POINTS],
+        head: [(f32, f32); 3],
+    },
 }
+
+/// Enough points for the small circle to look round at every scale.
+const TURN_POINTS: usize = 25;
 
 /// A layout icon in whole physical pixels: a 28x20 DIP frame with the glyph
 /// inset from it by the same gap on every side at any scale.
@@ -168,6 +180,55 @@ pub fn layout_icon(glyph: IconGlyph, scale: f32) -> IconGeometry {
                 Rect::new(x + screen_w + gap, y, screen_w, screen_h),
             ])
         }
+        IconGlyph::RotateNext => {
+            let (cx, cy) = (w / 2.0, h / 2.0);
+            let radius = ch * 0.4;
+            // Angles grow clockwise, since y points down. The arc ends at the
+            // upper right, heading down and right.
+            let (start, end) = (10f32.to_radians(), 315f32.to_radians());
+            let at = |angle: f32, r: f32| (cx + r * angle.cos(), cy + r * angle.sin());
+            let arc = std::array::from_fn(|i| {
+                let part = i as f32 / (TURN_POINTS - 1) as f32;
+                at(start + (end - start) * part, radius)
+            });
+            let tip = at(end, radius);
+            let arm = radius * 0.7;
+            // An upright, level arrowhead: straight up and straight left.
+            let head = [(tip.0, tip.1 - arm), tip, (tip.0 - arm, tip.1)];
+            IconShape::Turn { arc, head }
+        }
+        IconGlyph::Rotate(degrees) => {
+            let long = even(ch * 0.86);
+            let short = even(ch * 0.57);
+            let stand = even(ch * 0.43);
+            let gap = even(ch * 0.14).max(2.0);
+            // The screen and its stand as one box, standing up or on a side.
+            let deep = short + 2.0 * gap;
+            let upright = degrees.is_multiple_of(180);
+            let (bw, bh) = if upright { (long, deep) } else { (deep, long) };
+            let (x, y) = ((w - bw) / 2.0, (h - bh) / 2.0);
+            let along = (long - stand) / 2.0;
+            // Turned clockwise, the stand goes from the bottom to the left,
+            // the top and the right.
+            IconShape::Pair(match degrees {
+                90 => [
+                    Rect::new(x + 2.0 * gap, y, short, long),
+                    Rect::new(x, y + along, gap, stand),
+                ],
+                180 => [
+                    Rect::new(x, y + 2.0 * gap, long, short),
+                    Rect::new(x + along, y, stand, gap),
+                ],
+                270 => [
+                    Rect::new(x, y, short, long),
+                    Rect::new(x + short + gap, y + along, gap, stand),
+                ],
+                _ => [
+                    Rect::new(x, y, long, short),
+                    Rect::new(x + along, y + short + gap, stand, gap),
+                ],
+            })
+        }
     };
     IconGeometry {
         w,
@@ -193,7 +254,9 @@ pub struct Scroll {
 
 impl Scroll {
     pub fn max(&self) -> f32 {
-        (self.content - self.viewport).max(0.0)
+        let hidden = self.content - self.viewport;
+        // Less than any pixel is a rounding error, not something to scroll to.
+        if hidden > 0.01 { hidden } else { 0.0 }
     }
 
     pub fn scrollable(&self) -> bool {
@@ -387,6 +450,51 @@ mod tests {
             assert_eq!(left.x, g.w - right.right(), "scale {scale}");
             assert_eq!(left.y, g.h - left.bottom(), "scale {scale}");
             assert!(left.x > g.stroke, "scale {scale}");
+        }
+    }
+
+    #[test]
+    fn rotate_icons_turn_the_stand_clockwise_inside_the_frame() {
+        for scale in SCALES {
+            for degrees in [0, 90, 180, 270] {
+                let g = layout_icon(IconGlyph::Rotate(degrees), scale);
+                let IconShape::Pair([screen, stand]) = g.shape else {
+                    panic!("expected a screen and its stand");
+                };
+                let place = format!("scale {scale}, {degrees}: {screen:?} {stand:?}");
+                for r in [screen, stand] {
+                    for v in [r.x, r.y, r.w, r.h] {
+                        assert!(is_whole(v), "{place}");
+                    }
+                    assert!(r.x > g.stroke && r.right() < g.w - g.stroke, "{place}");
+                    assert!(r.y > g.stroke && r.bottom() < g.h - g.stroke, "{place}");
+                }
+                assert_eq!(screen.w > screen.h, degrees % 180 == 0, "{place}");
+                let side = match degrees {
+                    0 => stand.y > screen.bottom(),
+                    90 => stand.right() < screen.x,
+                    180 => stand.bottom() < screen.y,
+                    _ => stand.x > screen.right(),
+                };
+                assert!(side, "{place}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_rotate_arrow_goes_clockwise_inside_the_frame() {
+        for scale in SCALES {
+            let g = layout_icon(IconGlyph::RotateNext, scale);
+            let IconShape::Turn { arc, head } = g.shape else {
+                panic!("expected an arrow");
+            };
+            for &(x, y) in arc.iter().chain(&head) {
+                assert!(x > g.stroke && x < g.w - g.stroke, "scale {scale}: x {x}");
+                assert!(y > g.stroke && y < g.h - g.stroke, "scale {scale}: y {y}");
+            }
+            // From the right it first goes down, which is clockwise.
+            assert!(arc[1].1 > arc[0].1, "scale {scale}");
+            assert_eq!(head[1], arc[TURN_POINTS - 1], "scale {scale}");
         }
     }
 
