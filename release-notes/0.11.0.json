@@ -1,0 +1,76 @@
+{
+  "version": "0.11.0",
+  "date": "2026-12-23",
+  "de": [
+    "Drehe einen Bildschirm per Kurzbefehl: im Uhrzeigersinn oder direkt auf 0°, 90°, 180° oder 270°. Die Tasten legst du in den Einstellungen fest.",
+    "Updates haben jetzt ein eigenes Fenster: Es zeigt vor dem Aktualisieren und danach, was neu ist.",
+    "Unter Windows fehlt das Symbol in der Taskleiste nicht mehr, wenn die App vor der Taskleiste bereit ist, und beim Start aus dem Autostart-Ordner öffnen sich die Einstellungen nicht mehr.",
+    "Im Menü des Symbols wählst du jetzt, wie oft nach Updates gesucht wird: täglich, wöchentlich oder nie."
+  ],
+  "en": [
+    "Rotate a screen with a shortcut: clockwise, or straight to 0°, 90°, 180° or 270°. Choose the keys in Settings.",
+    "Updates now have a window of their own, which shows what’s new before you update and again afterwards.",
+    "On Windows, the tray icon no longer goes missing when the app starts before the taskbar is ready, and starting from the Startup folder no longer opens Settings.",
+    "The tray menu now lets you choose how often to check for updates: daily, weekly or never."
+  ],
+  "es": [
+    "Gira una pantalla con un atajo: en sentido horario o directamente a 0°, 90°, 180° o 270°. Elige las teclas en Ajustes.",
+    "Las actualizaciones ahora tienen su propia ventana, que muestra las novedades antes de actualizar y también después.",
+    "En Windows, el icono de la bandeja ya no desaparece cuando la app se abre antes de que la barra de tareas esté lista, y al abrirse desde la carpeta Inicio ya no se abren los Ajustes.",
+    "El menú de la bandeja ahora permite elegir cada cuánto buscar actualizaciones: cada día, cada semana o nunca."
+  ],
+  "fr": [
+    "Faites pivoter un écran avec un raccourci : dans le sens horaire, ou directement à 0°, 90°, 180° ou 270°. Choisissez les touches dans les Réglages.",
+    "Les mises à jour ont désormais leur propre fenêtre, qui affiche les nouveautés avant la mise à jour, puis de nouveau après.",
+    "Sous Windows, l’icône de la zone de notification ne manque plus quand l’app s’ouvre avant que la barre des tâches soit prête, et un lancement depuis le dossier Démarrage n’ouvre plus les Réglages.",
+    "Le menu de l’icône permet désormais de choisir la fréquence de recherche des mises à jour : chaque jour, chaque semaine ou jamais."
+  ],
+  "it": [
+    "Ruota uno schermo con una scorciatoia: in senso orario oppure direttamente a 0°, 90°, 180° o 270°. Scegli i tasti nelle Impostazioni.",
+    "Gli aggiornamenti ora hanno una finestra tutta loro, che mostra le novità prima di aggiornare e di nuovo dopo.",
+    "Su Windows, l’icona nell’area di notifica non manca più quando l’app si apre prima che la barra delle applicazioni sia pronta, e l’avvio dalla cartella Esecuzione automatica non apre più le Impostazioni.",
+    "Il menu dell’icona ora permette di scegliere ogni quanto cercare aggiornamenti: ogni giorno, ogni settimana o mai."
+  ],
+  "ja": [
+    "ショートカットで画面を回転できるようになりました。時計回りのほか、0°、90°、180°、270° に直接回転できます。キーは「設定」で選びます。",
+    "アップデートに専用のウィンドウができました。アップデートの前と後に、新しい内容を表示します。",
+    "Windows で、タスクバーの準備ができる前にアプリが起動してもトレイアイコンが消えなくなりました。また、スタートアップフォルダーから起動しても「設定」が開かなくなりました。",
+    "トレイメニューで、アップデートを確認する頻度を選べるようになりました：毎日、毎週、しない。"
+  ],
+  "ko": [
+    "단축키로 화면을 회전할 수 있습니다. 시계 방향으로 돌리거나 0°, 90°, 180°, 270°로 바로 회전합니다. 키는 설정에서 고르세요.",
+    "이제 업데이트에 전용 창이 있어, 업데이트하기 전과 후에 새로운 내용을 보여 줍니다.",
+    "Windows에서 작업 표시줄이 준비되기 전에 앱이 시작되어도 트레이 아이콘이 사라지지 않으며, 시작프로그램 폴더에서 시작해도 더 이상 설정이 열리지 않습니다.",
+    "이제 트레이 메뉴에서 업데이트를 얼마나 자주 확인할지 고를 수 있습니다: 매일, 매주 또는 안 함."
+  ],
+  "pl": [
+    "Obracaj ekran skrótem: w prawo albo od razu do pozycji 0°, 90°, 180° lub 270°. Klawisze wybierzesz w Ustawieniach.",
+    "Uaktualnienia mają teraz własne okno, które pokazuje nowości przed uaktualnieniem i ponownie po nim.",
+    "W systemie Windows ikona w zasobniku nie znika już, gdy aplikacja uruchomi się, zanim pasek zadań będzie gotowy, a uruchomienie z folderu Autostart nie otwiera już Ustawień.",
+    "W menu ikony możesz teraz wybrać, jak często sprawdzać uaktualnienia: codziennie, co tydzień lub nigdy."
+  ],
+  "pt": [
+    "Gire uma tela com um atalho: no sentido horário ou direto para 0°, 90°, 180° ou 270°. Escolha as teclas nos Ajustes.",
+    "As atualizações agora têm uma janela própria, que mostra as novidades antes de atualizar e de novo depois.",
+    "No Windows, o ícone da bandeja não some mais quando o app abre antes de a barra de tarefas estar pronta, e abrir pela pasta Inicializar não abre mais os Ajustes.",
+    "O menu da bandeja agora permite escolher com que frequência buscar atualizações: diariamente, semanalmente ou nunca."
+  ],
+  "ru": [
+    "Поворачивайте экран сочетанием клавиш: по часовой стрелке или сразу в положение 0°, 90°, 180° или 270°. Клавиши выбираются в настройках.",
+    "У обновлений теперь есть своё окно: оно показывает, что нового, до обновления и ещё раз после него.",
+    "В Windows значок в области уведомлений больше не пропадает, если приложение запустилось раньше, чем готова панель задач, а запуск из папки «Автозагрузка» больше не открывает настройки.",
+    "В меню значка теперь можно выбрать, как часто проверять обновления: ежедневно, еженедельно или никогда."
+  ],
+  "uk": [
+    "Повертайте екран сполученням клавіш: за годинниковою стрілкою або одразу в положення 0°, 90°, 180° чи 270°. Клавіші вибираються в параметрах.",
+    "Оновлення тепер мають власне вікно, яке показує, що нового, до оновлення та ще раз після нього.",
+    "У Windows значок в області сповіщень більше не зникає, якщо застосунок запустився раніше, ніж готова панель завдань, а запуск із папки «Автозавантаження» більше не відкриває параметри.",
+    "У меню значка тепер можна вибрати, як часто перевіряти оновлення: щодня, щотижня або ніколи."
+  ],
+  "zh": [
+    "可以用快捷键旋转屏幕：顺时针旋转，或直接旋转到 0°、90°、180° 或 270°。按键可在“设置”中选择。",
+    "更新现在有了自己的窗口，会在更新前和更新后显示新内容。",
+    "在 Windows 上，应用先于任务栏就绪而启动时，托盘图标不再丢失；从“启动”文件夹启动时也不再打开“设置”。",
+    "现在可以在托盘菜单中选择检查更新的频率：每天、每周或从不。"
+  ]
+}
