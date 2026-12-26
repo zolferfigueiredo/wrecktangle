@@ -10,7 +10,7 @@ if ! cargo fmt --check; then
     exit 1
 fi
 
-if git grep --cached -nI -e '—' -e '–' -- 'src/*.rs'; then
+if git grep --cached -nI -e "$(printf '\342\200\224')" -e "$(printf '\342\200\223')" -- 'src/*.rs'; then
     echo "Em or en dash found in staged Rust source. Remove it." >&2
     exit 1
 fi
