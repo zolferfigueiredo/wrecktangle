@@ -11,6 +11,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: ShellCheck
+        run: shellcheck -S warning run.sh scripts/*.sh packaging/linux/*.sh .githooks/pre-commit
+      # The bytes of both, so this file holds neither.
+      - name: No em or en dashes
+        run: |
+          if git grep -nI -e "$(printf '\342\200\224')" -e "$(printf '\342\200\223')"; then
+            echo "::error::An em or en dash is above. Use a comma, a colon or a full stop."
+            exit 1
+          fi
       - name: Check the README badge and download links match the Cargo version
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
