@@ -316,12 +316,12 @@ On Linux you only need Rust, since every dependency is written in Rust.
 `./run.sh --foreground` keeps it in the terminal with its output.
 
 Double-click `run.bat` to make a debug build of whatever changed and (re)start Wrecktangle, or
-`build.bat` to only build it. Both close a running Wrecktangle first, since it
-locks the exe. `installer.bat` builds the installer,
+`scripts\build.bat` to only build it. Both close a running Wrecktangle first, since it
+locks the exe. `scripts\installer.bat` builds the installer,
 `dist\Wrecktangle-<version>-x64-setup.exe`; it needs Inno Setup 6
 (`winget install JRSoftware.InnoSetup`).
 
-Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, checks,
+Want to help? [CONTRIBUTING.md](.github/CONTRIBUTING.md) covers setup, checks,
 translations and pull requests.
 
 The repository ships a pre-commit hook that refuses commits on `main`, checks
@@ -337,10 +337,10 @@ its `version`, its `date` and, for each of the 12 languages, the same lines
 saying what changed. Write it in the pull request that changes the app; CI
 fails while the version in `Cargo.toml` has none.
 
-**Release.** It takes two steps; `release.bat` needs git, `gh` signed in and
+**Release.** It takes two steps; `scripts\release.bat` needs git, `gh` signed in and
 cargo, and `-DryRun` shows what it would do:
 
-1. `release.bat 0.4.1`, once `release-notes/0.4.1.json` is on `dev`, opens a
+1. `scripts\release.bat 0.4.1`, once `release-notes/0.4.1.json` is on `dev`, opens a
    pull request into `dev` that bumps the version
    to 0.4.1 in `Cargo.toml`, `Cargo.lock`, and this README's release badge and
    download links (CI fails while they differ).
@@ -348,12 +348,12 @@ cargo, and `-DryRun` shows what it would do:
    version on `main` with no release yet, publishes it and tags the merged
    commit `v0.4.1`.
 
-A version with a pre-release part, such as `release.bat 0.9.0-beta.2`, is a
+A version with a pre-release part, such as `scripts\release.bat 0.9.0-beta.2`, is a
 beta: the README's badge and links stay on the latest release, and the
 Release workflow publishes it as a GitHub pre-release, which only betas hear
 about.
 
-Double-clicking `release.bat` publishes the version on `main` by hand if it
+Double-clicking `scripts\release.bat` publishes the version on `main` by hand if it
 isn't released yet (it checks that CI passed, asks you to confirm and pushes
 the tag), and otherwise asks for the next version. On a tag, the Release
 workflow checks it against `Cargo.toml` and refuses one that isn't on `main`.

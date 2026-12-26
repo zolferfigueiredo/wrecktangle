@@ -1,7 +1,7 @@
 @echo off
 rem Builds the installer dist\Wrecktangle-<version>-x64-setup.exe on this PC. Needs Inno Setup 6.
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if exist "%ISCC%" goto have_iscc

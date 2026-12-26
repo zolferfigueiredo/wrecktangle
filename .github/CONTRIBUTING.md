@@ -28,7 +28,7 @@ The hook refuses commits on `main`, runs `cargo fmt --check` and rejects em
 and en dashes in `src/*.rs`.
 
 `run.bat` makes a debug build of whatever changed and restarts Wrecktangle;
-`build.bat` only builds, as the optimized release. Only one Wrecktangle runs at a time (starting a second one just opens
+`scripts\build.bat` only builds, as the optimized release. Only one Wrecktangle runs at a time (starting a second one just opens
 Settings in the first), so both scripts close a running copy first.
 
 Two environment variables help while testing:
@@ -95,4 +95,4 @@ something that reads badly, a fix is very welcome.
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[MIT License](LICENSE), like the rest of the project.
+[MIT License](../LICENSE), like the rest of the project.
