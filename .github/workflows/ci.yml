@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:  # a newer push to the same branch replaces the run
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,7 +58,10 @@ jobs:
           done
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 gcc-mingw-w64-i686
       - run: rustup toolchain install && rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+      # Pull requests read main's cache: a copy of each one's own is 700 MB of GitHub's 10 GB.
       - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo test
       - run: cargo clippy --all-targets -- -D warnings
@@ -67,9 +74,11 @@ jobs:
         with:
           name: Wrecktangle-${{ env.V }}-x64
           path: Wrecktangle-${{ env.V }}-x64.exe
+          retention-days: 7
       - run: cargo build --release
       - run: cp target/release/wrecktangle "Wrecktangle-$V-x86_64-linux"
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: Wrecktangle-${{ env.V }}-x86_64-linux
           path: Wrecktangle-${{ env.V }}-x86_64-linux
+          retention-days: 7
