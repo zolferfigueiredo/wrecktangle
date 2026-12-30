@@ -1,0 +1,14 @@
+#!/bin/sh
+# main and dev change only through a pull request on GitHub, and no branch there is called beta.
+# One that GitHub doesn't have yet can be pushed, and a beta can be deleted.
+while read -r _ new ref old; do
+  case "$ref" in
+    refs/heads/main | refs/heads/master | refs/heads/dev)
+      case "$old" in *[!0]*) ;; *) continue ;; esac ;;
+    refs/heads/beta)
+      case "$new" in *[!0]*) ;; *) continue ;; esac ;;
+    *) continue ;;
+  esac
+  echo "Pushing to ${ref#refs/heads/} is blocked. Push your branch and open a pull request into dev or main." >&2
+  exit 1
+done
