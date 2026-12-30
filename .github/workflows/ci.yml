@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: ShellCheck
-        run: shellcheck -S warning run.sh scripts/*.sh packaging/linux/*.sh .githooks/pre-commit
+        run: shellcheck -S warning run.sh scripts/*.sh packaging/linux/*.sh .githooks/*
       # The bytes of both, so this file holds neither.
       - name: No em or en dashes
         run: |
