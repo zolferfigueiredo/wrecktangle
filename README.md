@@ -380,7 +380,7 @@ Running the workflow by hand, or a pull request that changes it or
 `installer/`, builds the same files without publishing and uploads them as a
 workflow artifact.
 
-**CI** checks every pull request on Linux, cross-compiling for Windows:
+**CI** checks every pull request that changes more than texts and helper scripts on Linux, cross-compiling for Windows:
 every file in `release-notes/` and that this version has one,
 `cargo fmt --check`, `cargo test`, Clippy with warnings as errors for Linux
 and both Windows architectures, and release builds uploaded as workflow

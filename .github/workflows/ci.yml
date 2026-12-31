@@ -2,6 +2,8 @@ name: Checks
 
 on:
   pull_request:
+    # Text, docs, git hooks, helper scripts and other workflows start no checks.
+    paths: ['**', '!**/*.md', '!docs/**', '!.githooks/**', '!.github/**', '!run.*', '!scripts/**/*.sh', '!scripts/**/*.bat', '!scripts/**/*.ps1', '.github/workflows/ci.yml']
   push:
     branches: [main]
     paths: ['**', '!**/*.md', '!docs/**', '!.githooks/**', '!.github/**', '!run.*', '!scripts/**/*.sh', '!scripts/**/*.bat', '!scripts/**/*.ps1', '.github/workflows/ci.yml']
@@ -11,32 +13,7 @@ concurrency:  # a newer push to the same branch replaces the run
   cancel-in-progress: true
 
 jobs:
-  # Text, docs, git hooks, helper scripts and other workflows start none of the jobs below. They are skipped here and not
-  # by a path filter on the workflow: GitHub counts a skipped job as passed, but waits forever for a required check that
-  # never starts. When this job can't tell, they run.
-  changes:
-    name: Anything to check?
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions:
-      pull-requests: read
-    outputs:
-      run: ${{ steps.files.outputs.run }}
-    steps:
-      - id: files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100
-        run: |
-          files=$(gh api --paginate "$FILES" --jq '.[] | .filename, (.previous_filename // empty)') || files=unknown
-          rest=$(grep -vE '\.md$|^docs/|^\.githooks/|^(run|scripts/.*)\.(sh|bat|ps1)$|^\.github/([^w]|workflows/[^c])' <<<"${files:-unknown}" || true)
-          echo "${rest:-Nothing here that the checks look at.}"
-          echo "run=$([ -n "$rest" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
