@@ -127,10 +127,10 @@ Rust.
 `scripts\release.bat <version>` (`scripts/release.ps1`) opens the bump pull request
 into `dev`: `version` in `Cargo.toml`, `Cargo.lock`, and the README's release
 badge and download links (CI checks they all match). Merging `dev` into `main`
-then releases it: the Release workflow publishes any version on `main` with no
-release yet, tagging the merged commit. `scripts\release.bat` with no version is the
-by-hand way: it checks CI on `main`, then tags `v<version>` on `main` and
-pushes the tag (the workflow refuses tags that aren't on `main`). Either way
+then releases it: a push to `main` that changes `Cargo.toml` starts the Release
+workflow, which publishes a version with no release yet and tags the merged
+commit. `scripts\release.bat` with no version is the by-hand way, for after a
+failed release: it checks CI on `main`, then starts that workflow there. Either way
 the Release workflow publishes `Wrecktangle-<version>-<arch>-setup.exe` and
 `Wrecktangle-<version>-<arch>.zip` for `x64` (64-bit) and `x86` (32-bit),
 plus `SHA256SUMS` and `latest.json`. Every version needs

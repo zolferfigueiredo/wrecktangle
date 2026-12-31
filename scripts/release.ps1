@@ -10,8 +10,8 @@
 #                       and is published as a GitHub pre-release, which only
 #                       beta copies hear about.
 #   release.bat         Publishes the version on main by hand: checks CI
-#                       passed, tags v<version> on main and pushes the tag,
-#                       which starts the Release workflow. If that version is
+#                       passed, then starts the Release workflow on main,
+#                       which tags the version. If that version is
 #                       already released, asks for the next one and opens its
 #                       bump pull request.
 #
@@ -220,21 +220,20 @@ function Publish {
     Write-Host "CI passed on main."
 
     if ($DryRun) {
-        Write-Host "Dry run: would tag v$mainVersion on $short and push it."
+        Write-Host "Dry run: would start the Release workflow on main ($short)."
         return
     }
     $answer = Read-Host "Publish Wrecktangle $mainVersion now? [y/N]"
     if ($answer -notmatch '^(y|yes)$') { Write-Host "Nothing published."; return }
 
-    Step "Tagging v$mainVersion"
-    Exec "git tag" { git tag -a "v$mainVersion" $mainSha -m "Wrecktangle $mainVersion" }
-    Exec "git push" { git push --quiet origin "v$mainVersion" }
+    Step "Starting the Release workflow"
+    Exec "gh workflow run" { gh workflow run release.yml --repo $repo --ref main }
 
     Step "Waiting for the Release workflow"
     $run = ""
     for ($i = 0; $i -lt 12 -and -not $run; $i++) {
         Start-Sleep -Seconds 5
-        $run = & gh run list --repo $repo --workflow release.yml --branch "v$mainVersion" --limit 1 --json databaseId --jq '.[0].databaseId'
+        $run = & gh run list --repo $repo --workflow release.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId'
     }
     if ($run) {
         & gh run watch $run --repo $repo --exit-status
