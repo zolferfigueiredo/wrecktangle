@@ -26,7 +26,7 @@ use crate::theme::{self, Theme};
 use crate::ui::model::{self, Follow};
 use crate::ui::session::Command;
 use crate::ui::view::{Page, Row, UpdateScreen, UpdateStep};
-use crate::{app, lang, startup, takeover, update, window_ops};
+use crate::{app, lang, startup, takeover, update, usage, window_ops};
 
 const MOD_BIT_CTRL: isize = 0x1;
 const MOD_BIT_ALT: isize = 0x2;
@@ -155,6 +155,10 @@ fn run(command: Command) {
             window::update(|m| m.check_betas = on);
             on_update_state_changed();
         }
+        Command::SetUsageData(on) => {
+            app::update_config(|config| usage::switch(config, on));
+            window::update(|m| m.usage_data = on);
+        }
         Command::SetBlockSnap(on) => {
             let mut config = app::current_config();
             config.block_windows_snap = on;
@@ -200,6 +204,7 @@ fn refresh_all() {
         m.displays = displays;
         m.auto_install = auto_install;
         m.check_betas = check_betas;
+        m.usage_data = config.usage_data;
         m.language = language;
     });
     show_update_state();

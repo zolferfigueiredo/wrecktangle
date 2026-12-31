@@ -19,7 +19,7 @@ use crate::layout::Action;
 use crate::owners::Owner;
 use crate::shortcut::{self, Shortcut};
 use crate::xfce::{self, Binding};
-use crate::{lang, startup, takeover, update};
+use crate::{lang, startup, takeover, update, usage};
 
 // Xfce's window manager and settings daemon let go of a key a moment after
 // its binding is removed, so a taken-over chord is grabbed again for up to
@@ -96,6 +96,7 @@ pub fn init() {
         );
     }
     start_update_timer();
+    usage::report_if_due();
 }
 
 /// Handles one X event; false once the app should quit.
@@ -191,7 +192,11 @@ fn handle_message(message: Message) -> bool {
         }
         Message::UpdateClicked => settings::open_update(),
         Message::UpdatedClicked => settings::open_whats_new(),
-        Message::UpdateTimer => update::check_auto_if_due(),
+        Message::UpdateTimer => {
+            update::check_auto_if_due();
+            usage::report_if_due();
+        }
+        Message::UsageSent => usage::note_sent(),
     }
     true
 }
@@ -293,6 +298,15 @@ pub fn apply_new_config(new_config: Config) -> Vec<Action> {
     let failed = register_all();
     tray::refresh();
     failed
+}
+
+/// False while config.json is invalid, which is then left as it is.
+pub fn saves_config() -> bool {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .is_some_and(|state| !state.config_invalid)
+    })
 }
 
 // Changes one setting without touching the grabs. While the config file on

@@ -60,6 +60,7 @@ pub struct Model {
     pub auto_check: Option<CheckInterval>,
     pub auto_install: bool,
     pub check_betas: bool,
+    pub usage_data: bool,
     pub block_windows_snap: bool,
     /// Leaves out "Install updates automatically", which only an installed
     /// Windows copy can do.
@@ -131,6 +132,7 @@ pub enum Target {
     AutoUpdate,
     AutoInstall,
     CheckBetas,
+    UsageData,
     BlockSnap,
     CheckNow,
     Update,
@@ -860,7 +862,7 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
             );
         }
         y = b.divider(x, y, w);
-        y + setting_row(
+        y += setting_row(
             b,
             x,
             y,
@@ -868,6 +870,16 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
             &lang::t("general.check_betas"),
             &lang::t("general.check_betas_desc"),
             Trailing::Switch(Target::CheckBetas, model.check_betas),
+        );
+        y = b.divider(x, y, w);
+        y + setting_row(
+            b,
+            x,
+            y,
+            w,
+            &lang::t("general.usage_data"),
+            &lang::format("general.usage_data_desc", &[("system", lang::SYSTEM)]),
+            Trailing::Switch(Target::UsageData, model.usage_data),
         )
     });
 
@@ -1937,7 +1949,7 @@ mod tests {
         let layout = lay(&m);
         let order = layout.focus_order();
         let at = |t: Target| order.iter().position(|o| o.0 == t).expect("target");
-        assert_eq!(at(Target::BlockSnap), at(Target::CheckBetas) + 1);
+        assert_eq!(at(Target::BlockSnap), at(Target::UsageData) + 1);
         assert_eq!(at(Target::Size(0)), at(Target::BlockSnap) + 1);
 
         let title = lang::t("group.windows_shortcuts");
@@ -1950,7 +1962,7 @@ mod tests {
             })
             .expect("section title");
         let rect = |t: Target| layout.content_rect(t).expect("rect");
-        assert!(rect(Target::CheckBetas).bottom() < title_y);
+        assert!(rect(Target::UsageData).bottom() < title_y);
         assert!(title_y < rect(Target::BlockSnap).y);
     }
 
@@ -1966,7 +1978,7 @@ mod tests {
         let order = layout.focus_order();
         let at = |t: Target| order.iter().position(|o| o.0 == t).expect("target");
         assert_eq!(at(Target::CheckBetas), at(Target::AutoUpdate) + 1);
-        assert_eq!(at(Target::Size(0)), at(Target::CheckBetas) + 1);
+        assert_eq!(at(Target::Size(0)), at(Target::UsageData) + 1);
         let title = lang::t("group.windows_shortcuts");
         assert!(!layout.content.iter().any(|item| matches!(
             item,
@@ -2272,6 +2284,7 @@ mod tests {
         assert_eq!(at(Target::AutoUpdate), at(Target::Colors) + 1);
         assert_eq!(at(Target::AutoInstall), at(Target::AutoUpdate) + 1);
         assert_eq!(at(Target::CheckBetas), at(Target::AutoInstall) + 1);
+        assert_eq!(at(Target::UsageData), at(Target::CheckBetas) + 1);
     }
 
     #[test]

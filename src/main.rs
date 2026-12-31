@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 // The pure modules (config, lang, layout, owners, shortcut, startup,
-// takeover, theme, ui, update, xfce) carry Windows-only helpers that the
-// Linux build doesn't call.
+// takeover, theme, ui, update, usage, xfce) carry Windows-only helpers that
+// the Linux build doesn't call.
 #![cfg_attr(not(windows), allow(dead_code))]
 
 #[cfg(windows)]
@@ -20,6 +20,7 @@ mod theme;
 mod tray;
 mod ui;
 mod update;
+mod usage;
 #[cfg(windows)]
 mod window_ops;
 #[cfg(any(not(windows), test))]

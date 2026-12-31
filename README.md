@@ -256,6 +256,19 @@ asks before it installs, in the same window.
 </details>
 
 <details>
+<summary><b>Usage data</b></summary>
+
+Wrecktangle counts the copies in use. A random ID made for this copy, that it
+was installed, updated or used that week, Wrecktangle's version, the Windows or
+Linux version and the chip type go to `stats.zolfer.com`: when it's first
+opened, when it's updated and otherwise once a week. No name, window or
+shortcut is sent, your IP address isn't stored with it, and the data is deleted
+after 2 years. "Send usage data" in the App section of Settings turns it off,
+which also deletes the ID.
+
+</details>
+
+<details>
 <summary><b>The settings file</b></summary>
 
 Settings are stored at `%APPDATA%\Wrecktangle\config.json`, or on Linux at
@@ -264,7 +277,9 @@ cycle, the shortcut assigned to each action, `language` (a two letter code),
 `theme` (`system`, `light` or `dark`; default `system`),
 `wrecktangle_colors` (default `false`), `block_windows_snap` (default
 `false`), `check_updates` (default `true`), `check_interval` (`daily` or
-`weekly`; default `daily`) and `last_update_check` (a Unix time in seconds, maintained by Wrecktangle).
+`weekly`; default `daily`), `usage_data` (default `true`), and what Wrecktangle
+maintains itself: `last_update_check` (a Unix time in seconds), `usage_id`,
+`usage_version` and `usage_week`.
 
 Edit it through the Settings window; a hand-edited file that fails to parse
 falls back to defaults with a notification, and is left untouched until you

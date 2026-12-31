@@ -31,8 +31,8 @@ Rust.
   must stay fast and must not touch `app.rs`'s `STATE`: it keeps its own
   `thread_local` state and only posts a message to the main window.
 - Pure modules (`config`, `lang`, `layout`, `owners`, `shortcut`,
-  `startup`, `takeover`, `theme`, `ui`, `update`) are declared unconditionally in
-  `main.rs`, with Win32 code behind `#[cfg(windows)]` and Linux code behind
+  `startup`, `takeover`, `theme`, `ui`, `update`, `usage`) are declared
+  unconditionally in `main.rs`, with Win32 code behind `#[cfg(windows)]` and Linux code behind
   `#[cfg(target_os = "linux")]` (or `not(windows)`) inside them, because CI
   runs `cargo test` on Linux without the `windows` crate. `xfce` is pure too,
   declared for `any(not(windows), test)`. A pure item only one system uses

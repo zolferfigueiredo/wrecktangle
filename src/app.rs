@@ -17,7 +17,7 @@ use crate::lang;
 use crate::layout::Action;
 use crate::shortcut::{self, Shortcut};
 use crate::theme;
-use crate::{owners, takeover, tray, update, window_ops};
+use crate::{owners, takeover, tray, update, usage, window_ops};
 
 pub const WINDOW_CLASS_NAME: PCWSTR = w!("WrecktangleMainWindow");
 pub const WM_APP_TRAY: u32 = WM_APP + 1;
@@ -25,6 +25,7 @@ pub const WM_APP_OPEN_SETTINGS: u32 = WM_APP + 2;
 pub const WM_APP_RECORDER_KEY: u32 = WM_APP + 3;
 pub const WM_APP_TAKEOVER: u32 = WM_APP + 4;
 pub const WM_APP_UPDATE_DONE: u32 = WM_APP + 5;
+pub const WM_APP_USAGE_SENT: u32 = WM_APP + 6;
 
 const TIMER_UPDATE_STARTUP: usize = 1;
 const TIMER_UPDATE_POLL: usize = 2;
@@ -176,6 +177,7 @@ pub fn init() -> windows::core::Result<HWND> {
             None,
         );
         SetTimer(Some(hwnd), TIMER_UPDATE_POLL, UPDATE_POLL_INTERVAL_MS, None);
+        usage::report_if_due();
 
         Ok(hwnd)
     }
@@ -238,6 +240,15 @@ pub fn apply_new_config(new_config: Config) -> Vec<Action> {
         }
     });
     register_all(hwnd)
+}
+
+/// False while config.json is invalid, which is then left as it is.
+pub fn saves_config() -> bool {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .is_some_and(|state| !state.config_invalid)
+    })
 }
 
 // Changes one setting without touching the hotkeys. While the config file on
@@ -500,7 +511,10 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                     }
                     update::check_auto_if_due();
                 }
-                TIMER_UPDATE_POLL => update::check_auto_if_due(),
+                TIMER_UPDATE_POLL => {
+                    update::check_auto_if_due();
+                    usage::report_if_due();
+                }
                 TIMER_TRAY_ICON => add_tray_icon(hwnd),
                 _ => {}
             }
@@ -523,6 +537,10 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             } else if checked_at > 0 && matches!(update::state(), update::State::Available { .. }) {
                 crate::settings::open_update();
             }
+            LRESULT(0)
+        }
+        WM_APP_USAGE_SENT => {
+            usage::note_sent();
             LRESULT(0)
         }
         WM_APP_TRAY => {

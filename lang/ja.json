@@ -59,6 +59,8 @@
   "general.startup_desc": "{system} にサインインしたときに Wrecktangle を起動します。",
   "general.theme": "テーマ",
   "general.theme_desc": "「システム」はデスクトップのライトまたはダークのテーマに合わせます。",
+  "general.usage_data": "使用状況データを送信",
+  "general.usage_data_desc": "使われているコピーの数を、ランダムなID、アプリのバージョン、{system}のバージョン、チップの種類で数えます。",
   "group.app": "アプリ",
   "group.corners": "四隅",
   "group.displays": "ディスプレイ",
