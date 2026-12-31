@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "O Wrecktangle procura uma versão nova uma vez por semana.",
   "general.block_snap": "Bloquear as teclas Win+seta do Windows",
   "general.block_snap_desc": "Win+seta e Win+Shift+seta deixam de ajustar, maximizar, minimizar e mover janelas. Os atalhos que você definir nessas teclas continuam funcionando.",
+  "general.check_betas": "Buscar versões beta",
+  "general.check_betas_desc": "O Wrecktangle também oferece versões que ainda estão em teste.",
   "general.colors": "Usar as cores do Wrecktangle",
   "general.colors_desc": "Destaques em amarelo, como o logo do Wrecktangle.",
   "general.language": "Idioma",

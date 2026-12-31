@@ -31,8 +31,8 @@ use windows::core::{PCWSTR, PWSTR, w};
 
 const DEFAULT_URL: &str =
     "https://api.github.com/repos/zolferfigueiredo/wrecktangle/releases/latest";
-/// Every release, pre-releases included, newest first. A beta copy asks this
-/// one; GitHub never marks a pre-release as the latest release.
+/// Every release, pre-releases included, newest first. A copy that looks for
+/// betas asks this one; GitHub never marks a pre-release as the latest release.
 const RELEASES_URL: &str =
     "https://api.github.com/repos/zolferfigueiredo/wrecktangle/releases?per_page=30";
 const URL_OVERRIDE_VAR: &str = "WRECKTANGLE_UPDATE_URL";
@@ -379,7 +379,7 @@ pub fn parse_release(json: &str) -> Result<Release, &'static str> {
 
 /// The newest release in a `/releases` list, or None when there is none.
 /// Drafts never count, and pre-releases only when `pre_releases` is set,
-/// which it is for a copy that is a pre-release itself.
+/// which "Check for beta releases" does.
 pub fn parse_release_list(json: &str, pre_releases: bool) -> Result<Option<Release>, &'static str> {
     let releases: Vec<ReleaseJson> = serde_json::from_str(json).map_err(|_| BAD_REPLY)?;
     releases
@@ -394,11 +394,16 @@ pub fn parse_release_list(json: &str, pre_releases: bool) -> Result<Option<Relea
         .transpose()
 }
 
-/// Whether a version is a pre-release, such as 0.9.0-beta.1. Such a copy
-/// is on the beta channel: it hears about newer betas and releases, while
-/// other copies never hear about a beta.
+/// Whether a version is a pre-release, such as 0.9.0-beta.1.
 pub fn is_pre_release(version: &str) -> bool {
     parse_version(version).is_some_and(|v| v.pre.is_some())
+}
+
+/// "Check for beta releases" once `version` has run: a beta turns it on,
+/// unless it was already set. Nothing takes it back, so every later version,
+/// releases too, keeps the switch as it was left. As the other apps do.
+fn remember_beta(version: &str, check_betas: Option<bool>) -> Option<bool> {
+    check_betas.or(is_pre_release(version).then_some(true))
 }
 
 /// One version's lines from release-notes/<version>.json, which the Release
@@ -484,13 +489,19 @@ fn was_updated(before: &str, now: &str, relaunched: bool) -> bool {
     relaunched || is_newer(now, before)
 }
 
-/// Writes down which version runs now; true the first time after an update.
+/// Writes down which version runs now, and that a beta ran; true the first
+/// time after an update.
 #[cfg(any(windows, target_os = "linux"))]
 pub fn note_version(relaunched: bool) -> bool {
-    let before = crate::app::current_config().last_version;
+    let config = crate::app::current_config();
+    let before = config.last_version;
     let now = current_version();
-    if before != now {
-        crate::app::update_config(|config| config.last_version = now.to_string());
+    let check_betas = remember_beta(now, config.check_betas);
+    if before != now || check_betas != config.check_betas {
+        crate::app::update_config(|config| {
+            config.last_version = now.to_string();
+            config.check_betas = check_betas;
+        });
     }
     let updated = was_updated(&before, now, relaunched);
     *UPDATED_FROM.lock().unwrap_or_else(PoisonError::into_inner) = before;
@@ -660,13 +671,13 @@ pub fn same_dir(a: &str, b: &str) -> bool {
     !a.is_empty() && a == normal(b)
 }
 
-pub fn evaluate(status: u16, body: &str, current: &str, now: u64) -> State {
+pub fn evaluate(status: u16, body: &str, current: &str, betas: bool, now: u64) -> State {
     match status {
         404 => State::NoReleases,
         200 => {
             // `/releases` answers with a list, `/releases/latest` with one.
             let parsed = if body.trim_start().starts_with('[') {
-                parse_release_list(body, is_pre_release(current))
+                parse_release_list(body, betas)
             } else {
                 parse_release(body).map(Some)
             };
@@ -746,16 +757,12 @@ fn url_override() -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-fn endpoint() -> Result<Url, String> {
+fn endpoint(betas: bool) -> Result<Url, String> {
     match url_override() {
         Some(value) => parse_url(&value, true)
             .ok_or_else(|| format!("{URL_OVERRIDE_VAR} is not a valid http or https URL")),
         None => {
-            let url = if is_pre_release(current_version()) {
-                RELEASES_URL
-            } else {
-                DEFAULT_URL
-            };
+            let url = if betas { RELEASES_URL } else { DEFAULT_URL };
             parse_url(url, false).ok_or_else(|| BAD_URL.to_string())
         }
     }
@@ -792,6 +799,23 @@ pub fn auto_install_enabled() -> bool {
 #[cfg(windows)]
 pub fn set_auto_install(enabled: bool) {
     crate::app::update_config(|config| config.install_updates = enabled);
+}
+
+/// Whether checks look for betas too: off until the switch or a beta turns
+/// it on.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn checks_betas() -> bool {
+    crate::app::current_config().check_betas.unwrap_or(false)
+}
+
+/// A beta found while the switch was on isn't offered once it is off.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn set_check_betas(on: bool) {
+    crate::app::update_config(|config| config.check_betas = Some(on));
+    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    if !on && matches!(&*state, State::Available { version, .. } if is_pre_release(version)) {
+        *state = State::Idle;
+    }
 }
 
 #[cfg(any(windows, target_os = "linux"))]
@@ -1029,11 +1053,13 @@ fn start_check(auto: bool) {
         *guard = State::Checking;
     }
 
+    // The settings live on this thread, not on the worker's.
+    let betas = checks_betas();
     let report = check_reporter();
     let spawned = std::thread::Builder::new()
         .name("update-check".to_string())
         .spawn(move || {
-            let result = run_check();
+            let result = run_check(betas);
             let checked_at = match &result {
                 State::UpToDate { checked_at } => *checked_at,
                 State::Available { .. } | State::NoReleases => now_unix(),
@@ -1070,14 +1096,14 @@ fn check_reporter() -> impl Fn(bool, u64) + Send + 'static {
 }
 
 #[cfg(any(windows, target_os = "linux"))]
-fn run_check() -> State {
-    let url = match endpoint() {
+fn run_check(betas: bool) -> State {
+    let url = match endpoint(betas) {
         Ok(url) => url,
         Err(message) => return State::Failed(message),
     };
     let agent = format!("Wrecktangle/{}", current_version());
     let state = match fetch(&url, &agent) {
-        Ok((status, body)) => evaluate(status, &body, current_version(), now_unix()),
+        Ok((status, body)) => evaluate(status, &body, current_version(), betas, now_unix()),
         Err(message) => State::Failed(message),
     };
     // The notes are in the new release's own latest.json, which for a beta
@@ -1503,7 +1529,7 @@ mod tests {
 
     #[test]
     fn evaluate_reports_a_newer_release_as_available() {
-        let state = evaluate(200, RELEASE_JSON, "0.2.0", 1000);
+        let state = evaluate(200, RELEASE_JSON, "0.2.0", false, 1000);
         assert_eq!(
             state,
             State::Available {
@@ -1518,11 +1544,11 @@ mod tests {
     #[test]
     fn evaluate_reports_the_same_or_older_release_as_up_to_date() {
         assert_eq!(
-            evaluate(200, RELEASE_JSON, "0.3.0", 1000),
+            evaluate(200, RELEASE_JSON, "0.3.0", false, 1000),
             State::UpToDate { checked_at: 1000 }
         );
         assert_eq!(
-            evaluate(200, RELEASE_JSON, "1.0.0", 7),
+            evaluate(200, RELEASE_JSON, "1.0.0", false, 7),
             State::UpToDate { checked_at: 7 }
         );
     }
@@ -1617,6 +1643,18 @@ mod tests {
     }
 
     #[test]
+    fn a_beta_turns_the_switch_on_and_later_versions_keep_it() {
+        // Who never ran a beta isn't offered one.
+        assert_eq!(remember_beta("0.12.0", None), None);
+        assert_eq!(remember_beta("0.12.0-beta.1", None), Some(true));
+        for set in [Some(true), Some(false)] {
+            for version in ["0.12.0", "0.13.0-beta.1"] {
+                assert_eq!(remember_beta(version, set), set);
+            }
+        }
+    }
+
+    #[test]
     fn only_versions_with_a_pre_release_part_are_betas() {
         assert!(is_pre_release("0.9.0-beta.1"));
         assert!(!is_pre_release("0.9.0"));
@@ -1639,21 +1677,33 @@ mod tests {
     }
 
     #[test]
-    fn a_beta_hears_about_newer_betas_and_a_release_does_not() {
+    fn only_copies_that_look_for_betas_hear_about_them() {
         let list = release_list();
         assert!(matches!(
-            evaluate(200, &list, "0.9.0-beta.1", 1),
+            evaluate(200, &list, "0.9.0-beta.1", true, 1),
             State::Available { version, .. } if version == "0.9.0-beta.2"
         ));
         assert_eq!(
-            evaluate(200, &list, "0.9.0-beta.2", 1),
+            evaluate(200, &list, "0.9.0-beta.2", true, 1),
             State::UpToDate { checked_at: 1 }
         );
         assert_eq!(
-            evaluate(200, &list, "0.8.0", 1),
+            evaluate(200, &list, "0.8.0", false, 1),
             State::UpToDate { checked_at: 1 }
         );
-        assert_eq!(evaluate(200, "[]", "0.9.0-beta.1", 1), State::NoReleases);
+        // A release with "Check for beta releases" on, and a beta with it off.
+        assert!(matches!(
+            evaluate(200, &list, "0.8.0", true, 1),
+            State::Available { version, .. } if version == "0.9.0-beta.2"
+        ));
+        assert_eq!(
+            evaluate(200, &list, "0.9.0-beta.1", false, 1),
+            State::UpToDate { checked_at: 1 }
+        );
+        assert_eq!(
+            evaluate(200, "[]", "0.9.0-beta.1", true, 1),
+            State::NoReleases
+        );
     }
 
     #[test]
@@ -1737,22 +1787,27 @@ mod tests {
     #[test]
     fn evaluate_treats_404_as_no_releases_yet() {
         assert_eq!(
-            evaluate(404, r#"{"message":"Not Found"}"#, "0.2.0", 1),
+            evaluate(404, r#"{"message":"Not Found"}"#, "0.2.0", false, 1),
             State::NoReleases
         );
     }
 
     #[test]
     fn evaluate_turns_other_statuses_and_bad_bodies_into_failures() {
-        assert!(matches!(evaluate(403, "", "0.2.0", 1), State::Failed(m) if m.contains("403")));
-        assert!(matches!(evaluate(500, "", "0.2.0", 1), State::Failed(_)));
+        assert!(
+            matches!(evaluate(403, "", "0.2.0", false, 1), State::Failed(m) if m.contains("403"))
+        );
         assert!(matches!(
-            evaluate(200, "oops", "0.2.0", 1),
+            evaluate(500, "", "0.2.0", false, 1),
+            State::Failed(_)
+        ));
+        assert!(matches!(
+            evaluate(200, "oops", "0.2.0", false, 1),
             State::Failed(_)
         ));
         let odd_tag = r#"{"tag_name":"nightly","html_url":"https://github.com/x/releases"}"#;
         assert!(matches!(
-            evaluate(200, odd_tag, "0.2.0", 1),
+            evaluate(200, odd_tag, "0.2.0", false, 1),
             State::Failed(_)
         ));
     }
@@ -1945,7 +2000,7 @@ mod tests {
         assert!(request.contains("user-agent: wrecktangle/test"));
         assert!(request.contains("accept: application/vnd.github+json"));
         assert_eq!(
-            evaluate(status, &body, "0.2.0", 1),
+            evaluate(status, &body, "0.2.0", false, 1),
             State::Available {
                 version: "0.3.0".to_string(),
                 url: expected_installer(),
@@ -1962,7 +2017,10 @@ mod tests {
         let url = parse_url(&format!("http://127.0.0.1:{port}/x"), true).unwrap();
         let (status, body) = fetch(&url, "Wrecktangle/test").unwrap();
         server.join().unwrap();
-        assert_eq!(evaluate(status, &body, "0.2.0", 1), State::NoReleases);
+        assert_eq!(
+            evaluate(status, &body, "0.2.0", false, 1),
+            State::NoReleases
+        );
     }
 
     #[cfg(windows)]

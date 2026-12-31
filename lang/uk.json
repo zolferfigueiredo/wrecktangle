@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle шукає нову версію раз на тиждень.",
   "general.block_snap": "Блокувати Win+стрілки Windows",
   "general.block_snap_desc": "Win+стрілка та Win+Shift+стрілка більше не прикріплюють, не розгортають, не згортають і не переміщують вікна. Сполучення, призначені на ці клавіші, і далі працюють.",
+  "general.check_betas": "Перевіряти бета-версії",
+  "general.check_betas_desc": "Wrecktangle пропонує й версії, які ще тестуються.",
   "general.colors": "Використовувати кольори Wrecktangle",
   "general.colors_desc": "Жовті акценти, як у логотипі Wrecktangle.",
   "general.language": "Мова",

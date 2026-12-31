@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle szuka nowej wersji raz w tygodniu.",
   "general.block_snap": "Blokuj klawisze Win+strzałka w Windows",
   "general.block_snap_desc": "Win+strzałka i Win+Shift+strzałka przestają przyciągać, maksymalizować, minimalizować i przenosić okna. Skróty ustawione na tych klawiszach nadal działają.",
+  "general.check_betas": "Sprawdzaj wersje beta",
+  "general.check_betas_desc": "Wrecktangle proponuje też wersje, które są jeszcze testowane.",
   "general.colors": "Używaj kolorów Wrecktangle",
   "general.colors_desc": "Żółte akcenty, jak w logo Wrecktangle.",
   "general.language": "Język",

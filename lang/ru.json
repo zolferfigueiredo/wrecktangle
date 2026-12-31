@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle ищет новую версию раз в неделю.",
   "general.block_snap": "Блокировать Win+стрелки Windows",
   "general.block_snap_desc": "Win+стрелка и Win+Shift+стрелка больше не прикрепляют, не разворачивают, не сворачивают и не перемещают окна. Сочетания, назначенные на эти клавиши, продолжают работать.",
+  "general.check_betas": "Проверять бета-версии",
+  "general.check_betas_desc": "Wrecktangle предлагает и версии, которые ещё тестируются.",
   "general.colors": "Использовать цвета Wrecktangle",
   "general.colors_desc": "Жёлтые акценты, как в логотипе Wrecktangle.",
   "general.language": "Язык",

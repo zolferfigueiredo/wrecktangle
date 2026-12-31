@@ -31,6 +31,7 @@ pub enum Command {
     SetStartup(bool),
     SetAutoUpdate(bool),
     SetAutoInstall(bool),
+    SetCheckBetas(bool),
     SetBlockSnap(bool),
     CheckNow,
     /// Opens the update window.
@@ -230,6 +231,7 @@ impl<T: Clone> Session<T> {
             Target::Startup => Command::SetStartup(!self.model.startup),
             Target::AutoUpdate => Command::SetAutoUpdate(self.model.auto_check.is_none()),
             Target::AutoInstall => Command::SetAutoInstall(!self.model.auto_install),
+            Target::CheckBetas => Command::SetCheckBetas(!self.model.check_betas),
             Target::BlockSnap => Command::SetBlockSnap(!self.model.block_windows_snap),
             Target::CheckNow => Command::CheckNow,
             Target::Update if self.model.update_screen.is_none() => Command::ShowUpdate,

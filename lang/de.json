@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle sucht einmal pro Woche nach einer neuen Version.",
   "general.block_snap": "Win+Pfeiltasten von Windows sperren",
   "general.block_snap_desc": "Win+Pfeiltaste und Win+Shift+Pfeiltaste docken, maximieren, minimieren und verschieben keine Fenster mehr. Kurzbefehle, die du auf diese Tasten legst, funktionieren weiter.",
+  "general.check_betas": "Nach Betaversionen suchen",
+  "general.check_betas_desc": "Wrecktangle bietet auch Versionen an, die noch getestet werden.",
   "general.colors": "Wrecktangle-Farben verwenden",
   "general.colors_desc": "Gelbe Akzente wie im Wrecktangle-Logo.",
   "general.language": "Sprache",

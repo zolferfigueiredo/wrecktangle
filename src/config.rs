@@ -172,6 +172,9 @@ pub struct Config {
     /// How often to check while `check_updates` is on.
     pub check_interval: CheckInterval,
     pub install_updates: bool,
+    /// Whether checks look for betas too; None until the switch or a beta
+    /// sets it, which counts as off.
+    pub check_betas: Option<bool>,
     pub last_update_check: u64,
     /// The version that ran last, to tell an update from a restart; empty
     /// when it was one that did not write it down (0.10.0 or before).
@@ -207,6 +210,8 @@ struct ConfigFile {
     check_interval: Option<String>,
     #[serde(default)]
     install_updates: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    check_betas: Option<bool>,
     #[serde(default)]
     last_update_check: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -318,6 +323,7 @@ fn resolve(file: ConfigFile) -> Option<Config> {
             .and_then(|code| CheckInterval::from_code(&code))
             .unwrap_or_default(),
         install_updates: file.install_updates.unwrap_or(true),
+        check_betas: file.check_betas,
         last_update_check: file.last_update_check.unwrap_or(0),
         last_version: file.last_version.unwrap_or_default(),
         language: file
@@ -380,6 +386,7 @@ pub fn to_json_string(config: &Config) -> String {
         check_updates: Some(config.check_updates),
         check_interval: Some(config.check_interval.code().to_string()),
         install_updates: Some(config.install_updates),
+        check_betas: config.check_betas,
         last_update_check: Some(config.last_update_check),
         last_version: Some(config.last_version.clone()).filter(|version| !version.is_empty()),
         language: Some(config.language.clone()).filter(|code| !code.is_empty()),
@@ -768,6 +775,18 @@ mod tests {
         let (reloaded, source) = load_from_str(&to_json_string(&config));
         assert_eq!(source, Source::Loaded);
         assert_eq!(reloaded, config);
+    }
+
+    #[test]
+    fn the_beta_switch_round_trips_and_is_left_out_until_set() {
+        let mut config = Config::defaults();
+        assert_eq!(config.check_betas, None);
+        assert!(!to_json_string(&config).contains("check_betas"));
+        for on in [true, false] {
+            config.check_betas = Some(on);
+            let (config, _) = load_from_str(&to_json_string(&config));
+            assert_eq!(config.check_betas, Some(on));
+        }
     }
 
     #[test]

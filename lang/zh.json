@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle 每周查找一次新版本。",
   "general.block_snap": "屏蔽 Windows 的 Win+方向键",
   "general.block_snap_desc": "Win+方向键和 Win+Shift+方向键不再贴靠、最大化、最小化或移动窗口。设在这些键上的快捷键照常可用。",
+  "general.check_betas": "检查测试版",
+  "general.check_betas_desc": "Wrecktangle 也会提供仍在测试中的版本。",
   "general.colors": "使用 Wrecktangle 配色",
   "general.colors_desc": "使用与 Wrecktangle 标志相同的黄色强调色。",
   "general.language": "语言",

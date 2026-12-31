@@ -129,6 +129,12 @@ fn run(command: Command) {
             show_switches();
             tray::set_auto_check(update::auto_check());
         }
+        Command::SetCheckBetas(on) => {
+            update::set_check_betas(on);
+            let on = update::checks_betas();
+            window::update(|m| m.check_betas = on);
+            on_update_state_changed();
+        }
         // Not shown on Linux.
         Command::SetAutoInstall(_) | Command::SetBlockSnap(_) => {}
         Command::CheckNow => {
@@ -158,6 +164,7 @@ fn on_close(kind: Kind) {
 fn refresh_all() {
     show_sizes();
     show_switches();
+    let check_betas = update::checks_betas();
     let language = lang::current_index();
     let config = app::current_config();
     let displays = window_ops::connected_display_count();
@@ -165,6 +172,7 @@ fn refresh_all() {
         m.theme = config.theme;
         m.wrecktangle_colors = config.wrecktangle_colors;
         m.displays = displays;
+        m.check_betas = check_betas;
         m.language = language;
         m.hide_auto_install = true;
         m.hide_block_snap = true;

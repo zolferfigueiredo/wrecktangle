@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle cherche une nouvelle version une fois par semaine.",
   "general.block_snap": "Bloquer les touches Win+flèche de Windows",
   "general.block_snap_desc": "Win+flèche et Win+Shift+flèche cessent d’ancrer, d’agrandir, de réduire et de déplacer les fenêtres. Les raccourcis que vous mettez sur ces touches fonctionnent toujours.",
+  "general.check_betas": "Rechercher les versions bêta",
+  "general.check_betas_desc": "Wrecktangle propose aussi des versions encore en cours de test.",
   "general.colors": "Utiliser les couleurs de Wrecktangle",
   "general.colors_desc": "Des accents jaunes, comme le logo de Wrecktangle.",
   "general.language": "Langue",

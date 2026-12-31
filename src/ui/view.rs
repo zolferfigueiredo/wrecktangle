@@ -59,6 +59,7 @@ pub struct Model {
     /// How often updates are looked for; None is never.
     pub auto_check: Option<CheckInterval>,
     pub auto_install: bool,
+    pub check_betas: bool,
     pub block_windows_snap: bool,
     /// Leaves out "Install updates automatically", which only an installed
     /// Windows copy can do.
@@ -129,6 +130,7 @@ pub enum Target {
     Startup,
     AutoUpdate,
     AutoInstall,
+    CheckBetas,
     BlockSnap,
     CheckNow,
     Update,
@@ -845,8 +847,17 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
             &lang::t(how_often),
             Trailing::Switch(Target::AutoUpdate, model.auto_check.is_some()),
         );
-        if model.hide_auto_install {
-            return y;
+        if !model.hide_auto_install {
+            y = b.divider(x, y, w);
+            y += setting_row(
+                b,
+                x,
+                y,
+                w,
+                &lang::t("general.auto_install"),
+                &lang::t("general.auto_install_desc"),
+                Trailing::Switch(Target::AutoInstall, model.auto_install),
+            );
         }
         y = b.divider(x, y, w);
         y + setting_row(
@@ -854,9 +865,9 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
             x,
             y,
             w,
-            &lang::t("general.auto_install"),
-            &lang::t("general.auto_install_desc"),
-            Trailing::Switch(Target::AutoInstall, model.auto_install),
+            &lang::t("general.check_betas"),
+            &lang::t("general.check_betas_desc"),
+            Trailing::Switch(Target::CheckBetas, model.check_betas),
         )
     });
 
@@ -1926,7 +1937,7 @@ mod tests {
         let layout = lay(&m);
         let order = layout.focus_order();
         let at = |t: Target| order.iter().position(|o| o.0 == t).expect("target");
-        assert_eq!(at(Target::BlockSnap), at(Target::AutoInstall) + 1);
+        assert_eq!(at(Target::BlockSnap), at(Target::CheckBetas) + 1);
         assert_eq!(at(Target::Size(0)), at(Target::BlockSnap) + 1);
 
         let title = lang::t("group.windows_shortcuts");
@@ -1939,7 +1950,7 @@ mod tests {
             })
             .expect("section title");
         let rect = |t: Target| layout.content_rect(t).expect("rect");
-        assert!(rect(Target::AutoInstall).bottom() < title_y);
+        assert!(rect(Target::CheckBetas).bottom() < title_y);
         assert!(title_y < rect(Target::BlockSnap).y);
     }
 
@@ -1954,7 +1965,8 @@ mod tests {
         assert!(!layout.has_target(Target::BlockSnap));
         let order = layout.focus_order();
         let at = |t: Target| order.iter().position(|o| o.0 == t).expect("target");
-        assert_eq!(at(Target::Size(0)), at(Target::AutoUpdate) + 1);
+        assert_eq!(at(Target::CheckBetas), at(Target::AutoUpdate) + 1);
+        assert_eq!(at(Target::Size(0)), at(Target::CheckBetas) + 1);
         let title = lang::t("group.windows_shortcuts");
         assert!(!layout.content.iter().any(|item| matches!(
             item,
@@ -2259,6 +2271,7 @@ mod tests {
         let at = |t: Target| order.iter().position(|o| o.0 == t).expect("target");
         assert_eq!(at(Target::AutoUpdate), at(Target::Colors) + 1);
         assert_eq!(at(Target::AutoInstall), at(Target::AutoUpdate) + 1);
+        assert_eq!(at(Target::CheckBetas), at(Target::AutoInstall) + 1);
     }
 
     #[test]
