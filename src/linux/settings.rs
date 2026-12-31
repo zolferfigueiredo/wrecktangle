@@ -19,7 +19,7 @@ use crate::theme::Theme;
 use crate::ui::model::{self, Follow};
 use crate::ui::session::Command;
 use crate::ui::view::{Page, Row, UpdateScreen, UpdateStep};
-use crate::{lang, startup, update};
+use crate::{lang, startup, update, usage};
 
 const KEY_ESCAPE: u32 = 0xFF1B;
 
@@ -135,6 +135,10 @@ fn run(command: Command) {
             window::update(|m| m.check_betas = on);
             on_update_state_changed();
         }
+        Command::SetUsageData(on) => {
+            app::update_config(|config| usage::switch(config, on));
+            window::update(|m| m.usage_data = on);
+        }
         // Not shown on Linux.
         Command::SetAutoInstall(_) | Command::SetBlockSnap(_) => {}
         Command::CheckNow => {
@@ -173,6 +177,7 @@ fn refresh_all() {
         m.wrecktangle_colors = config.wrecktangle_colors;
         m.displays = displays;
         m.check_betas = check_betas;
+        m.usage_data = config.usage_data;
         m.language = language;
         m.hide_auto_install = true;
         m.hide_block_snap = true;

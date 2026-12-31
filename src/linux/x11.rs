@@ -80,6 +80,8 @@ pub enum Message {
     /// A click on the notification after an update.
     UpdatedClicked,
     UpdateTimer,
+    /// The server has the usage data (`usage`).
+    UsageSent,
 }
 
 impl Message {
@@ -108,6 +110,7 @@ impl Message {
             }
             Message::UpdatedClicked => [9, 0, 0, 0, 0],
             Message::OpenAbout => [10, 0, 0, 0, 0],
+            Message::UsageSent => [11, 0, 0, 0, 0],
         }
     }
 
@@ -131,6 +134,7 @@ impl Message {
             }),
             9 => Message::UpdatedClicked,
             10 => Message::OpenAbout,
+            11 => Message::UsageSent,
             _ => return None,
         })
     }
@@ -207,6 +211,7 @@ mod tests {
             Message::UpdateClicked,
             Message::UpdatedClicked,
             Message::UpdateTimer,
+            Message::UsageSent,
             Message::SetAutoCheck(None),
             Message::SetAutoCheck(Some(CheckInterval::Daily)),
             Message::SetAutoCheck(Some(CheckInterval::Weekly)),

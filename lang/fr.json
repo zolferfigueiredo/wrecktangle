@@ -59,6 +59,8 @@
   "general.startup_desc": "Lance Wrecktangle quand vous ouvrez une session {system}.",
   "general.theme": "Thème",
   "general.theme_desc": "Système suit le thème clair ou sombre de votre bureau.",
+  "general.usage_data": "Envoyer des données d’utilisation",
+  "general.usage_data_desc": "Compte les copies utilisées, avec un identifiant aléatoire, la version de l’app, votre version de {system} et le type de puce.",
   "group.app": "Application",
   "group.corners": "Coins",
   "group.displays": "Écrans",

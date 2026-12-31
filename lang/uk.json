@@ -59,6 +59,8 @@
   "general.startup_desc": "Запускати Wrecktangle під час входу в {system}.",
   "general.theme": "Тема",
   "general.theme_desc": "Системна відповідає світлій або темній темі робочого столу.",
+  "general.usage_data": "Надсилати дані про використання",
+  "general.usage_data_desc": "Рахує копії, якими користуються, за випадковим ID, версією програми, версією {system} і типом чипа.",
   "group.app": "Застосунок",
   "group.corners": "Кути",
   "group.displays": "Екрани",

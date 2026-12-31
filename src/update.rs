@@ -17,7 +17,7 @@ use windows::Win32::Networking::WinHttp::{
 #[cfg(windows)]
 use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
 #[cfg(windows)]
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
 #[cfg(windows)]
 use windows::Win32::System::Threading::{
     CreateProcessW, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, STARTUPINFOW, WaitForSingleObject,
@@ -713,7 +713,8 @@ pub struct Url {
 }
 
 /// Plain http is accepted only when `allow_http` is set, which is the case
-/// only for the `WRECKTANGLE_UPDATE_URL` override.
+/// only for the `WRECKTANGLE_UPDATE_URL` override and a development build's
+/// `STATS_URL`.
 pub fn parse_url(url: &str, allow_http: bool) -> Option<Url> {
     let (secure, rest) = if let Some(rest) = url.strip_prefix("https://") {
         (true, rest)
@@ -979,13 +980,18 @@ pub fn is_installed_copy() -> bool {
 
 #[cfg(windows)]
 fn install_location() -> Option<String> {
+    registry_text(HKEY_CURRENT_USER, UNINSTALL_KEY, w!("InstallLocation"))
+}
+
+#[cfg(windows)]
+pub fn registry_text(root: HKEY, key: PCWSTR, value: PCWSTR) -> Option<String> {
     let mut buf = [0u16; 1024];
     let mut len = (buf.len() * 2) as u32;
     let err = unsafe {
         RegGetValueW(
-            HKEY_CURRENT_USER,
-            UNINSTALL_KEY,
-            w!("InstallLocation"),
+            root,
+            key,
+            value,
             RRF_RT_REG_SZ,
             None,
             Some(buf.as_mut_ptr() as *mut core::ffi::c_void),
@@ -1017,7 +1023,13 @@ fn sha256(data: &[u8]) -> Option<String> {
 fn fetch_file(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     let url = parse_url(url, url_override().is_some()).ok_or(DOWNLOAD_FAILED)?;
     let agent = format!("Wrecktangle/{}", current_version());
-    match fetch_bytes(&url, &agent, "Accept: application/octet-stream\r\n", limit)? {
+    match fetch_bytes(
+        &url,
+        &agent,
+        "Accept: application/octet-stream\r\n",
+        None,
+        limit,
+    )? {
         (200, body) => Ok(body),
         _ => Err(DOWNLOAD_FAILED.to_string()),
     }
@@ -1120,6 +1132,20 @@ fn run_check(betas: bool) -> State {
     state
 }
 
+#[cfg(any(windows, target_os = "linux"))]
+fn fetch(url: &Url, agent: &str) -> Result<(u16, String), String> {
+    request(url, agent, None)
+}
+
+/// Posts a form (`usage`) and gives back the status the server answered with.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn post_form(url: &str, form: &str) -> Option<u16> {
+    let url = parse_url(url, cfg!(debug_assertions))?;
+    let agent = format!("Wrecktangle/{}", current_version());
+    let (status, _) = request(&url, &agent, Some(form)).ok()?;
+    Some(status)
+}
+
 /// A Linux copy is built from source by the install script, so it never
 /// replaces itself: an update opens the release page.
 #[cfg(target_os = "linux")]
@@ -1151,11 +1177,11 @@ pub fn open_url(url: &str) {
 #[cfg(target_os = "linux")]
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
 
-/// Fetches the release JSON with curl, which follows the system's proxy
-/// settings and CA store. The status code comes after the body, on a line
-/// of its own.
+/// Fetches the release JSON, or posts a form, with curl, which follows the
+/// system's proxy settings and CA store. The status code comes after the
+/// body, on a line of its own.
 #[cfg(target_os = "linux")]
-fn fetch(url: &Url, agent: &str) -> Result<(u16, String), String> {
+fn request(url: &Url, agent: &str, form: Option<&str>) -> Result<(u16, String), String> {
     let scheme = if url.secure { "https" } else { "http" };
     let address = format!("{scheme}://{}:{}{}", url.host, url.port, url.path);
     let protocols = if url.secure { "=https" } else { "=http,https" };
@@ -1180,6 +1206,7 @@ fn fetch(url: &Url, agent: &str) -> Result<(u16, String), String> {
             "\n%{http_code}",
             &address,
         ])
+        .args(form.map(|form| ["--data", form]).into_iter().flatten())
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .output()
@@ -1231,13 +1258,12 @@ impl Drop for Handle {
 }
 
 #[cfg(windows)]
-fn fetch(url: &Url, agent: &str) -> Result<(u16, String), String> {
-    let (status, body) = fetch_bytes(
-        url,
-        agent,
-        "Accept: application/vnd.github+json\r\n",
-        MAX_BODY_BYTES,
-    )?;
+fn request(url: &Url, agent: &str, form: Option<&str>) -> Result<(u16, String), String> {
+    let headers = match form {
+        Some(_) => "Content-Type: application/x-www-form-urlencoded\r\n",
+        None => "Accept: application/vnd.github+json\r\n",
+    };
+    let (status, body) = fetch_bytes(url, agent, headers, form, MAX_BODY_BYTES)?;
     Ok((status, String::from_utf8_lossy(&body).into_owned()))
 }
 
@@ -1247,6 +1273,7 @@ fn fetch_bytes(
     url: &Url,
     agent: &str,
     headers: &str,
+    form: Option<&str>,
     limit: usize,
 ) -> Result<(u16, Vec<u8>), String> {
     let unreachable = |_| UNREACHABLE.to_string();
@@ -1277,7 +1304,11 @@ fn fetch_bytes(
         };
         let request = Handle::new(WinHttpOpenRequest(
             connection.0,
-            w!("GET"),
+            if form.is_some() {
+                w!("POST")
+            } else {
+                w!("GET")
+            },
             PCWSTR(path_w.as_ptr()),
             PCWSTR::null(),
             PCWSTR::null(),
@@ -1286,7 +1317,17 @@ fn fetch_bytes(
         ))?;
 
         let headers: Vec<u16> = headers.encode_utf16().collect();
-        WinHttpSendRequest(request.0, Some(&headers), None, 0, 0, 0).map_err(unreachable)?;
+        let form = form.unwrap_or_default();
+        let length = form.len() as u32;
+        WinHttpSendRequest(
+            request.0,
+            Some(&headers),
+            (length > 0).then_some(form.as_ptr() as *const core::ffi::c_void),
+            length,
+            length,
+            0,
+        )
+        .map_err(unreachable)?;
         WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(unreachable)?;
 
         let mut status: u32 = 0;

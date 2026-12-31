@@ -175,6 +175,12 @@ pub struct Config {
     /// Whether checks look for betas too; None until the switch or a beta
     /// sets it, which counts as off.
     pub check_betas: Option<bool>,
+    /// "Send usage data". The rest is what stats.zolfer.com was last told:
+    /// this copy's random ID, the version and the week (`usage`).
+    pub usage_data: bool,
+    pub usage_id: String,
+    pub usage_version: String,
+    pub usage_week: u64,
     pub last_update_check: u64,
     /// The version that ran last, to tell an update from a restart; empty
     /// when it was one that did not write it down (0.10.0 or before).
@@ -212,6 +218,14 @@ struct ConfigFile {
     install_updates: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_betas: Option<bool>,
+    #[serde(default)]
+    usage_data: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    usage_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    usage_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    usage_week: Option<u64>,
     #[serde(default)]
     last_update_check: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -324,6 +338,10 @@ fn resolve(file: ConfigFile) -> Option<Config> {
             .unwrap_or_default(),
         install_updates: file.install_updates.unwrap_or(true),
         check_betas: file.check_betas,
+        usage_data: file.usage_data.unwrap_or(true),
+        usage_id: file.usage_id.unwrap_or_default(),
+        usage_version: file.usage_version.unwrap_or_default(),
+        usage_week: file.usage_week.unwrap_or(0),
         last_update_check: file.last_update_check.unwrap_or(0),
         last_version: file.last_version.unwrap_or_default(),
         language: file
@@ -387,6 +405,10 @@ pub fn to_json_string(config: &Config) -> String {
         check_interval: Some(config.check_interval.code().to_string()),
         install_updates: Some(config.install_updates),
         check_betas: config.check_betas,
+        usage_data: Some(config.usage_data),
+        usage_id: Some(config.usage_id.clone()).filter(|id| !id.is_empty()),
+        usage_version: Some(config.usage_version.clone()).filter(|version| !version.is_empty()),
+        usage_week: Some(config.usage_week).filter(|week| *week != 0),
         last_update_check: Some(config.last_update_check),
         last_version: Some(config.last_version.clone()).filter(|version| !version.is_empty()),
         language: Some(config.language.clone()).filter(|code| !code.is_empty()),
@@ -787,6 +809,21 @@ mod tests {
             let (config, _) = load_from_str(&to_json_string(&config));
             assert_eq!(config.check_betas, Some(on));
         }
+    }
+
+    #[test]
+    fn usage_data_is_on_and_round_trips() {
+        let (mut config, _) = load_from_str("{}");
+        assert!(config.usage_data);
+        assert!(!to_json_string(&config).contains("usage_id"));
+        config.usage_id = "a".to_string();
+        config.usage_version = "0.12.0".to_string();
+        config.usage_week = 2975;
+        assert_eq!(load_from_str(&to_json_string(&config)).0, config);
+        crate::usage::switch(&mut config, false);
+        let json = to_json_string(&config);
+        assert!(!json.contains("usage_id"));
+        assert_eq!(load_from_str(&json).0, config);
     }
 
     #[test]

@@ -59,6 +59,8 @@
   "general.startup_desc": "{system}에 로그인할 때 Wrecktangle을 실행합니다.",
   "general.theme": "테마",
   "general.theme_desc": "시스템은 데스크톱의 밝은 테마나 어두운 테마를 따릅니다.",
+  "general.usage_data": "사용 데이터 보내기",
+  "general.usage_data_desc": "무작위 ID, 앱 버전, {system} 버전, 칩 종류로 사용 중인 앱의 수를 셉니다.",
   "group.app": "앱",
   "group.corners": "모서리",
   "group.displays": "디스플레이",

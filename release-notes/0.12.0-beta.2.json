@@ -1,0 +1,40 @@
+{
+  "version": "0.12.0-beta.2",
+  "date": "2026-12-31",
+  "de": [
+    "Wrecktangle zählt jetzt die genutzten Kopien, mit einer zufälligen ID, der App-Version, der Windows- oder Linux-Version und dem Chiptyp. Unter Allgemein kannst du „Nutzungsdaten senden“ ausschalten."
+  ],
+  "en": [
+    "Wrecktangle now counts the copies in use, with a random ID, the app’s version, the Windows or Linux version and the chip type. You can turn off “Send usage data” in General."
+  ],
+  "es": [
+    "Wrecktangle ahora cuenta las copias en uso, con un ID aleatorio, la versión de la app, la versión de Windows o Linux y el tipo de chip. Puedes desactivar «Enviar datos de uso» en General."
+  ],
+  "fr": [
+    "Wrecktangle compte maintenant les copies utilisées, avec un identifiant aléatoire, la version de l’app, la version de Windows ou de Linux et le type de puce. Vous pouvez désactiver « Envoyer des données d’utilisation » dans Général."
+  ],
+  "it": [
+    "Wrecktangle ora conta le copie in uso, con un ID casuale, la versione dell’app, la versione di Windows o Linux e il tipo di chip. Puoi disattivare “Invia dati di utilizzo” in Generali."
+  ],
+  "ja": [
+    "使われているコピーの数を、ランダムなID、アプリのバージョン、WindowsまたはLinuxのバージョン、チップの種類で数えるようになりました。「一般」の「使用状況データを送信」でオフにできます。"
+  ],
+  "ko": [
+    "이제 무작위 ID, 앱 버전, Windows 또는 Linux 버전, 칩 종류로 사용 중인 앱의 수를 셉니다. ‘일반’에서 ‘사용 데이터 보내기’를 끌 수 있습니다."
+  ],
+  "pl": [
+    "Wrecktangle liczy teraz używane kopie na podstawie losowego identyfikatora, wersji aplikacji, wersji systemu Windows lub Linux i typu układu. „Wysyłaj dane o użyciu” możesz wyłączyć w sekcji Ogólne."
+  ],
+  "pt": [
+    "O Wrecktangle agora conta as cópias em uso, com um ID aleatório, a versão do app, a versão do Windows ou do Linux e o tipo de chip. Você pode desativar “Enviar dados de uso” em Geral."
+  ],
+  "ru": [
+    "Теперь Wrecktangle считает используемые копии по случайному ID, версии приложения, версии Windows или Linux и типу чипа. «Отправлять данные об использовании» можно выключить в разделе «Основные»."
+  ],
+  "uk": [
+    "Тепер Wrecktangle рахує копії, якими користуються, за випадковим ID, версією програми, версією Windows або Linux і типом чипа. «Надсилати дані про використання» можна вимкнути в розділі «Загальні»."
+  ],
+  "zh": [
+    "Wrecktangle 现在通过随机 ID、应用版本、Windows 或 Linux 版本和芯片类型统计正在使用的副本数。你可以在“通用”中关闭“发送使用数据”。"
+  ]
+}

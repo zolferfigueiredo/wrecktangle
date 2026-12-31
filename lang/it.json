@@ -59,6 +59,8 @@
   "general.startup_desc": "Avvia Wrecktangle quando accedi a {system}.",
   "general.theme": "Tema",
   "general.theme_desc": "Sistema segue il tema chiaro o scuro del tuo desktop.",
+  "general.usage_data": "Invia dati di utilizzo",
+  "general.usage_data_desc": "Conta le copie in uso, con un ID casuale, la versione dell’app, la tua versione di {system} e il tipo di chip.",
   "group.app": "App",
   "group.corners": "Angoli",
   "group.displays": "Schermi",

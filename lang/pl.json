@@ -59,6 +59,8 @@
   "general.startup_desc": "Uruchamia Wrecktangle po zalogowaniu się w systemie {system}.",
   "general.theme": "Motyw",
   "general.theme_desc": "Systemowy dopasowuje się do jasnego lub ciemnego motywu pulpitu.",
+  "general.usage_data": "Wysyłaj dane o użyciu",
+  "general.usage_data_desc": "Liczy używane kopie na podstawie losowego identyfikatora, wersji aplikacji, wersji systemu {system} i typu układu.",
   "group.app": "Aplikacja",
   "group.corners": "Rogi",
   "group.displays": "Ekrany",

@@ -59,6 +59,8 @@
   "general.startup_desc": "登录 {system} 时启动 Wrecktangle。",
   "general.theme": "主题",
   "general.theme_desc": "“系统”跟随桌面的浅色或深色主题。",
+  "general.usage_data": "发送使用数据",
+  "general.usage_data_desc": "通过随机 ID、应用版本、{system} 版本和芯片类型统计正在使用的副本数。",
   "group.app": "应用",
   "group.corners": "四角",
   "group.displays": "显示器",
