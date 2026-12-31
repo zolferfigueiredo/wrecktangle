@@ -169,10 +169,12 @@ even as a second start (`startup::adopt_autostart`); a development build
 never does.
 
 A version with a pre-release part (`0.9.0-beta.1`) is a beta. The Release
-workflow publishes it as a GitHub pre-release, which `/releases/latest` never
-returns, so only a beta copy hears about it: `update::endpoint` asks a beta
-for the whole `/releases` list (`RELEASES_URL`) and `parse_release_list`
-picks the newest. The README keeps its badge and links on the latest release
+workflow publishes it from `dev` as a GitHub pre-release, which
+`/releases/latest` never returns. With "Check for beta releases" on,
+`update::endpoint` asks for the whole `/releases` list (`RELEASES_URL`) and
+`parse_release_list` picks the newest. The switch (`Config::check_betas`) is
+off until someone turns it on or a beta runs (`update::remember_beta`), and
+nothing removes it afterwards. The README keeps its badge and links on the latest release
 while a beta is out; CI and `release.ps1` skip the README check for one.
 
 Installed copies update themselves (`update::install`): the app downloads the

@@ -1,0 +1,40 @@
+{
+  "version": "0.12.0-beta.1",
+  "date": "2026-12-31",
+  "de": [
+    "Neuer Schalter in Allgemein: „Nach Betaversionen suchen“. Er ist aus, bis du ihn einschaltest oder eine Betaversion startest."
+  ],
+  "en": [
+    "A new switch in General, Check for beta releases. It is off until you turn it on or run a beta."
+  ],
+  "es": [
+    "Nuevo interruptor en General: Buscar versiones beta. Está desactivado hasta que lo actives o uses una beta."
+  ],
+  "fr": [
+    "Nouvel interrupteur dans Général : Rechercher les versions bêta. Il reste désactivé tant que vous ne l’activez pas ou n’utilisez pas une bêta."
+  ],
+  "it": [
+    "Nuovo interruttore in Generali: Cerca versioni beta. È spento finché non lo accendi o non usi una beta."
+  ],
+  "ja": [
+    "「一般」に新しいスイッチ「ベータ版を確認」を追加しました。オンにするか、ベータ版を使うまではオフです。"
+  ],
+  "ko": [
+    "일반에 새 스위치 ‘베타 버전 확인’이 생겼습니다. 직접 켜거나 베타 버전을 실행하기 전까지는 꺼져 있습니다."
+  ],
+  "pl": [
+    "Nowy przełącznik w Ogólnych: Sprawdzaj wersje beta. Jest wyłączony, dopóki go nie włączysz lub nie uruchomisz wersji beta."
+  ],
+  "pt": [
+    "Nova chave em Geral: Buscar versões beta. Ela fica desligada até você ligar ou usar uma beta."
+  ],
+  "ru": [
+    "Новый переключатель в разделе «Основные»: «Проверять бета-версии». Он выключен, пока вы его не включите или не запустите бета-версию."
+  ],
+  "uk": [
+    "Новий перемикач у розділі «Загальні»: «Перевіряти бета-версії». Він вимкнений, доки ви його не ввімкнете або не запустите бета-версію."
+  ],
+  "zh": [
+    "“通用”中新增开关“检查测试版”。在您打开它或运行测试版之前，它是关闭的。"
+  ]
+}

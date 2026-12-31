@@ -241,10 +241,10 @@ After an update, a notification says which version you now have. Clicking it
 opens the same window with what the update brought. Those notes come with the
 app, so this needs no connection.
 
-**Betas.** A beta, a version such as 0.9.0-beta.1, asks for every release,
-so it hears about newer betas and releases. Every other copy asks only for
-the latest release, which GitHub never sets to a beta, so it never hears
-about one.
+**Betas.** "Check for beta releases" in the App section of Settings also looks
+for betas, versions such as 0.9.0-beta.1. It is off until you turn it on or run
+a beta, and later versions keep it as you left it. With it off, the app asks
+only for the latest release, which GitHub never sets to a beta.
 
 **Check automatically** in the tray menu sets how often: **Daily**,
 **Weekly** or **Never**. "Check for updates automatically" in the App section
@@ -350,8 +350,8 @@ cargo, and `-DryRun` shows what it would do:
 
 A version with a pre-release part, such as `scripts\release.bat 0.9.0-beta.2`, is a
 beta: the README's badge and links stay on the latest release, and the
-Release workflow publishes it as a GitHub pre-release, which only betas hear
-about.
+Release workflow publishes it from `dev` as a GitHub pre-release, which only
+copies with "Check for beta releases" on hear about.
 
 Double-clicking `scripts\release.bat` publishes the version on `main` by hand if it
 isn't released yet (it checks that CI passed, asks you to confirm and pushes

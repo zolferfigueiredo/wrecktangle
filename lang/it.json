@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle cerca una nuova versione una volta alla settimana.",
   "general.block_snap": "Blocca i tasti Win+freccia di Windows",
   "general.block_snap_desc": "Win+freccia e Win+Shift+freccia smettono di agganciare, ingrandire, ridurre a icona e spostare le finestre. Le scorciatoie che assegni a quei tasti continuano a funzionare.",
+  "general.check_betas": "Cerca versioni beta",
+  "general.check_betas_desc": "Wrecktangle propone anche versioni ancora in fase di test.",
   "general.colors": "Usa i colori di Wrecktangle",
   "general.colors_desc": "Dettagli gialli, come il logo di Wrecktangle.",
   "general.language": "Lingua",

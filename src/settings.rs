@@ -149,6 +149,12 @@ fn run(command: Command) {
             let enabled = update::auto_install_enabled();
             window::update(|m| m.auto_install = enabled);
         }
+        Command::SetCheckBetas(on) => {
+            update::set_check_betas(on);
+            let on = update::checks_betas();
+            window::update(|m| m.check_betas = on);
+            on_update_state_changed();
+        }
         Command::SetBlockSnap(on) => {
             let mut config = app::current_config();
             config.block_windows_snap = on;
@@ -183,6 +189,7 @@ fn refresh_all() {
     show_sizes();
     show_switches();
     let auto_install = update::auto_install_enabled();
+    let check_betas = update::checks_betas();
     let language = lang::current_index();
     let config = app::current_config();
     let displays = window_ops::connected_display_count();
@@ -192,6 +199,7 @@ fn refresh_all() {
         m.block_windows_snap = config.block_windows_snap;
         m.displays = displays;
         m.auto_install = auto_install;
+        m.check_betas = check_betas;
         m.language = language;
     });
     show_update_state();

@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle이 일주일에 한 번 새 버전을 확인합니다.",
   "general.block_snap": "Windows의 Win+화살표 키 막기",
   "general.block_snap_desc": "Win+화살표와 Win+Shift+화살표로 창이 스냅, 최대화, 최소화, 이동되지 않습니다. 이 키에 설정한 단축키는 계속 작동합니다.",
+  "general.check_betas": "베타 버전 확인",
+  "general.check_betas_desc": "Wrecktangle이 아직 테스트 중인 버전도 알려 줍니다.",
   "general.colors": "Wrecktangle 색상 사용",
   "general.colors_desc": "Wrecktangle 로고처럼 노란색 강조 색을 사용합니다.",
   "general.language": "언어",

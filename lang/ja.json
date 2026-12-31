@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle は週に 1 回、新しいバージョンを確認します。",
   "general.block_snap": "Windows の Win+矢印キーを無効にする",
   "general.block_snap_desc": "Win+矢印と Win+Shift+矢印でウィンドウのスナップ、最大化、最小化、移動が行われなくなります。これらのキーに設定したショートカットはそのまま使えます。",
+  "general.check_betas": "ベータ版を確認",
+  "general.check_betas_desc": "テスト中のバージョンも Wrecktangle がお知らせします。",
   "general.colors": "Wrecktangle の配色を使う",
   "general.colors_desc": "Wrecktangle のロゴのような黄色のアクセントを使います。",
   "general.language": "言語",

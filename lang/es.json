@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle busca una versión nueva una vez a la semana.",
   "general.block_snap": "Bloquear Win+flecha de Windows",
   "general.block_snap_desc": "Win+flecha y Win+Shift+flecha dejan de acoplar, maximizar, minimizar y mover ventanas. Los atajos que asignes a esas teclas siguen funcionando.",
+  "general.check_betas": "Buscar versiones beta",
+  "general.check_betas_desc": "Wrecktangle también ofrece versiones que aún se están probando.",
   "general.colors": "Usar los colores de Wrecktangle",
   "general.colors_desc": "Detalles en amarillo, como el logo de Wrecktangle.",
   "general.language": "Idioma",

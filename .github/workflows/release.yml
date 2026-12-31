@@ -1,13 +1,14 @@
 name: Release
 
 # Raising the version is the release: a push to main that changes Cargo.toml
-# publishes a version not released yet. No other merge starts this, nor does the
-# tag a release makes. When a release failed, merge the fix and start this by
-# hand on main (Run workflow); on another branch that only builds. A pull
-# request that changes the installer only builds it too.
+# publishes a version not released yet, and on dev a beta, a version with a "-"
+# such as 0.12.0-beta.1, as a pre-release. No other merge starts this, nor does
+# the tag a release makes. When a release failed, merge the fix and start this
+# by hand on that branch (Run workflow); on another branch that only builds. A
+# pull request that changes the installer only builds it too.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths: [Cargo.toml]
   workflow_dispatch:
   pull_request:
@@ -40,15 +41,23 @@ jobs:
             echo "release-notes/$version.json is missing: what changed in $version, in every language." >&2
             exit 1
           fi
+          beta=false
+          case "$version" in *-*) beta=true ;; esac
           publish=false
-          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF_NAME" = main ]; then
-            if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "v$version is already released."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            else
-              publish=true
-            fi
-          fi
+          case "$GITHUB_EVENT_NAME/$GITHUB_REF_NAME" in
+            pull_request/*) ;;
+            */main | */dev)
+              if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                echo "v$version is already released."
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+              elif [ "$GITHUB_REF_NAME-$beta" = main-false ] || [ "$GITHUB_REF_NAME-$beta" = dev-true ]; then
+                publish=true
+              else
+                echo "::notice::dev publishes betas and main everything else, so $version isn't published from $GITHUB_REF_NAME."
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+          esac
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   release:
@@ -247,12 +256,12 @@ jobs:
           cd dist
           rm -f SHA256SUMS
           shasum -a 256 Wrecktangle-* > SHA256SUMS
-      # On a push to main this also makes the v tag, on the commit that was
+      # On a push this also makes the v tag, on the commit that was
       # built.
       - name: Publish the release
         # A version with a pre-release part (0.9.0-beta.1) is published as a
         # pre-release. GitHub never makes one the latest release, so only
-        # beta copies, which list every release, hear about it.
+        # copies that look for betas, which list every release, hear about it.
         run: |
           prerelease=""
           case "$V" in *-*) prerelease="--prerelease" ;; esac

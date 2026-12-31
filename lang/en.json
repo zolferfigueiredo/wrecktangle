@@ -47,6 +47,8 @@
   "general.auto_update_weekly": "Wrecktangle looks for a new release once a week.",
   "general.block_snap": "Block Windows' Win+Arrow keys",
   "general.block_snap_desc": "Win+Arrow and Win+Shift+Arrow stop snapping, maximizing, minimizing and moving windows. Shortcuts you set on those keys still work.",
+  "general.check_betas": "Check for beta releases",
+  "general.check_betas_desc": "Wrecktangle also offers versions that are still being tested.",
   "general.colors": "Use Wrecktangle colors",
   "general.colors_desc": "Yellow highlights, like the Wrecktangle logo.",
   "general.language": "Language",
