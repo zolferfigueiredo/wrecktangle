@@ -34,7 +34,7 @@ pub fn open() {
         }
         refresh_all();
     }
-    window::show(Kind::Settings);
+    window::show(Kind::Settings, false);
 }
 
 /// Opens About, which also says how the check for updates goes.
@@ -47,19 +47,27 @@ pub fn open_about() {
 /// to get it now.
 pub fn open_update() {
     match model::update_screen(&update::state()) {
-        Some(screen) => show_update_window(screen),
+        Some(screen) => show_update_window(screen, false),
         None => open_about(),
+    }
+}
+
+/// Opens the update window for a check nobody asked for: above the other
+/// windows, without taking the keyboard from the one in use.
+pub fn offer_update() {
+    if let Some(screen) = model::update_screen(&update::state()) {
+        show_update_window(screen, true);
     }
 }
 
 /// Opens the update window after an update, with what it brought.
 pub fn open_whats_new() {
-    show_update_window(model::updated_screen());
+    show_update_window(model::updated_screen(), false);
 }
 
-fn show_update_window(screen: UpdateScreen) {
+fn show_update_window(screen: UpdateScreen, quiet: bool) {
     if window::set_update_screen(screen, update::can_install()) {
-        window::show(Kind::Update);
+        window::show(Kind::Update, quiet);
     } else {
         open_about();
     }

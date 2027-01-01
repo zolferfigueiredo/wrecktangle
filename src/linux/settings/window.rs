@@ -454,13 +454,19 @@ pub fn update_step() -> Option<UpdateStep> {
 }
 
 /// Brings a window to the front and gives it the keyboard.
-pub fn show(kind: Kind) {
+/// Quiet, it doesn't ask for the keyboard, which the window manager may still
+/// give to a new window.
+pub fn show(kind: Kind, quiet: bool) {
     let Some(id) = with(kind, |w| w.id) else {
         return;
     };
     let shared = x11::shared();
     let conn = &shared.conn;
     let _ = conn.configure_window(id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE));
+    if quiet {
+        let _ = conn.flush();
+        return;
+    }
     let event = ClientMessageEvent::new(
         32,
         id,

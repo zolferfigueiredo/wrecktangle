@@ -1,0 +1,64 @@
+{
+  "version": "0.12.0-beta.3",
+  "date": "2027-01-01",
+  "de": [
+    "Findet eine automatische Suche eine neue Version, öffnet sich das Update-Fenster jetzt von selbst, einmal pro Version. Bisher gab es nur eine Mitteilung.",
+    "In einer Beta gibt es unter „Automatisch suchen“ jetzt auch „Stündlich“. Einmal gewählt, bleibt der Punkt auch in fertigen Versionen.",
+    "Ohne eigene Wahl sucht eine Beta täglich nach Updates und eine fertige Version wöchentlich."
+  ],
+  "en": [
+    "When an automatic check finds a new version, the Update window now opens by itself, once per version. Until now, only a notification told you.",
+    "In a beta, “Check automatically” now has “Hourly” too. Once you pick it, it stays there in final versions as well.",
+    "Until you choose how often, a beta checks for updates daily and a final version weekly."
+  ],
+  "es": [
+    "Cuando una búsqueda automática encuentra una versión nueva, la ventana de actualización ahora se abre sola, una vez por versión. Hasta ahora solo avisaba una notificación.",
+    "En una beta, «Buscar automáticamente» ahora incluye «Cada hora». Una vez elegida, la opción sigue ahí también en las versiones finales.",
+    "Mientras no se elija otra frecuencia, una beta busca actualizaciones cada día y una versión final cada semana."
+  ],
+  "fr": [
+    "Quand une vérification automatique trouve une nouvelle version, la fenêtre de mise à jour s’ouvre maintenant toute seule, une fois par version. Jusqu’ici, il n’y avait qu’une notification.",
+    "Dans une bêta, « Vérifier automatiquement » propose maintenant aussi « Chaque heure ». Une fois choisie, l’option reste, même dans les versions finales.",
+    "Sans autre choix, une bêta cherche les mises à jour chaque jour et une version finale chaque semaine."
+  ],
+  "it": [
+    "Quando un controllo automatico trova una nuova versione, la finestra dell’aggiornamento ora si apre da sola, una volta per versione. Finora c’era solo una notifica.",
+    "In una beta, «Cerca automaticamente» ora ha anche «Ogni ora». Una volta scelta, l’opzione resta anche nelle versioni finali.",
+    "Senza un’altra scelta, una beta cerca gli aggiornamenti ogni giorno e una versione finale ogni settimana."
+  ],
+  "ja": [
+    "自動確認で新しいバージョンが見つかると、アップデート画面がバージョンごとに 1 回、自動で開くようになりました。これまでは通知だけでした。",
+    "ベータ版では「自動で確認」に「毎時」が加わりました。一度選ぶと、正式版でもそのまま選べます。",
+    "頻度を選んでいない場合、ベータ版は毎日、正式版は毎週アップデートを確認します。"
+  ],
+  "ko": [
+    "자동 확인으로 새 버전을 찾으면 이제 업데이트 창이 버전마다 한 번씩 저절로 열립니다. 지금까지는 알림만 표시되었습니다.",
+    "베타에서는 ‘자동으로 확인’에 ‘매시간’ 항목이 추가되었습니다. 한 번 선택하면 정식 버전에서도 계속 남아 있습니다.",
+    "주기를 선택하지 않으면 베타는 매일, 정식 버전은 매주 업데이트를 확인합니다."
+  ],
+  "pl": [
+    "Gdy automatyczne sprawdzanie znajdzie nową wersję, okno aktualizacji otwiera się teraz samo, raz na wersję. Dotąd było tylko powiadomienie.",
+    "W wersji beta „Sprawdzaj automatycznie” ma teraz także „Co godzinę”. Raz wybrana opcja zostaje również w wersjach finalnych.",
+    "Bez własnego wyboru beta sprawdza aktualizacje codziennie, a wersja finalna co tydzień."
+  ],
+  "pt": [
+    "Quando uma busca automática encontra uma versão nova, a janela de atualização agora se abre sozinha, uma vez por versão. Até agora, só uma notificação avisava.",
+    "Em uma beta, “Verificar automaticamente” agora também tem “A cada hora”. Depois de escolhida, a opção continua nas versões finais.",
+    "Sem outra escolha, uma beta procura atualizações todo dia e uma versão final toda semana."
+  ],
+  "ru": [
+    "Когда автоматическая проверка находит новую версию, окно обновления теперь открывается само, один раз для каждой версии. Раньше было только уведомление.",
+    "В бета-версии в меню «Проверять автоматически» теперь есть и «Каждый час». Если выбрать этот пункт один раз, он останется и в финальных версиях.",
+    "Если частота не выбрана, бета-версия проверяет обновления ежедневно, а финальная еженедельно."
+  ],
+  "uk": [
+    "Коли автоматична перевірка знаходить нову версію, вікно оновлення тепер відкривається саме, один раз для кожної версії. Досі було лише сповіщення.",
+    "У бета-версії в меню «Перевіряти автоматично» тепер є й «Щогодини». Якщо вибрати цей пункт один раз, він залишиться і у фінальних версіях.",
+    "Якщо частоту не вибрано, бета-версія перевіряє оновлення щодня, а фінальна щотижня."
+  ],
+  "zh": [
+    "自动检查发现新版本时，更新窗口现在会自动打开，每个版本一次。以前只有一条通知。",
+    "测试版的“自动检查”中现在还有“每小时”。选过一次后，正式版中也会一直保留。",
+    "如果没有选择频率，测试版每天检查更新，正式版每周检查。"
+  ]
+}

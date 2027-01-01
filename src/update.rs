@@ -54,10 +54,11 @@ const INSTALLER_FAILED: &str = "the installer did not finish";
 const SUMS_NAME: &str = "SHA256SUMS";
 const DAY_SECS: u64 = 24 * 60 * 60;
 /// How often the app looks whether an automatic check is due. Checking the
-/// time every hour, rather than waiting a whole day or week, keeps to the
-/// interval across sleep and right after it changes, and tries again within
-/// the hour after a check that could not connect.
-pub const AUTO_CHECK_POLL_SECS: u64 = 60 * 60;
+/// time, rather than waiting a whole day or week, keeps to the interval
+/// across sleep and right after it changes, and tries again soon after a check
+/// that could not connect. Every 10 minutes, as an hourly check would miss a
+/// look every hour by a moment.
+pub const AUTO_CHECK_POLL_SECS: u64 = 10 * 60;
 
 #[cfg(windows)]
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
@@ -192,9 +193,9 @@ fn failure_text(message: &str) -> String {
 }
 
 /// How often to look for a new release.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckInterval {
-    #[default]
+    Hourly,
     Daily,
     Weekly,
 }
@@ -203,19 +204,34 @@ impl CheckInterval {
     /// The value config.json holds.
     pub fn code(self) -> &'static str {
         match self {
+            CheckInterval::Hourly => "hourly",
             CheckInterval::Daily => "daily",
             CheckInterval::Weekly => "weekly",
         }
     }
 
     pub fn from_code(code: &str) -> Option<CheckInterval> {
-        [CheckInterval::Daily, CheckInterval::Weekly]
-            .into_iter()
-            .find(|interval| interval.code() == code)
+        [
+            CheckInterval::Hourly,
+            CheckInterval::Daily,
+            CheckInterval::Weekly,
+        ]
+        .into_iter()
+        .find(|interval| interval.code() == code)
+    }
+
+    /// How often `version` checks until someone picks: betas come more often.
+    fn default_for(version: &str) -> CheckInterval {
+        if is_pre_release(version) {
+            CheckInterval::Daily
+        } else {
+            CheckInterval::Weekly
+        }
     }
 
     fn secs(self) -> u64 {
         match self {
+            CheckInterval::Hourly => 60 * 60,
             CheckInterval::Daily => DAY_SECS,
             CheckInterval::Weekly => 7 * DAY_SECS,
         }
@@ -224,11 +240,18 @@ impl CheckInterval {
 
 /// The tray menu's "Check automatically" choices, as (label key, interval);
 /// None is never.
-pub const AUTO_CHECK_CHOICES: [(&str, Option<CheckInterval>); 3] = [
+pub const AUTO_CHECK_CHOICES: [(&str, Option<CheckInterval>); 4] = [
+    ("tray.auto_hourly", Some(CheckInterval::Hourly)),
     ("tray.auto_daily", Some(CheckInterval::Daily)),
     ("tray.auto_weekly", Some(CheckInterval::Weekly)),
     ("tray.auto_never", None),
 ];
+
+/// Whether "Check automatically" has `interval`. Hourly is for betas, and stays
+/// for good once it was picked, in final versions too.
+fn offers(interval: Option<CheckInterval>, version: &str, picked_hourly: bool) -> bool {
+    interval != Some(CheckInterval::Hourly) || picked_hourly || is_pre_release(version)
+}
 
 /// Whether an automatic check is due. A clock set back past the last check
 /// counts as due, so a wrong clock cannot suppress checks indefinitely.
@@ -772,7 +795,17 @@ fn endpoint(betas: bool) -> Result<Url, String> {
 #[cfg(any(windows, target_os = "linux"))]
 pub fn auto_check() -> Option<CheckInterval> {
     let config = crate::app::current_config();
-    config.check_updates.then_some(config.check_interval)
+    let default = || CheckInterval::default_for(current_version());
+    config
+        .check_updates
+        .then(|| config.check_interval.unwrap_or_else(default))
+}
+
+/// Whether the tray menu shows this choice of "Check automatically".
+#[cfg(any(windows, target_os = "linux"))]
+pub fn offers_auto_check(interval: Option<CheckInterval>) -> bool {
+    let picked = crate::app::current_config().picked_hourly;
+    offers(interval, current_version(), picked)
 }
 
 #[cfg(any(windows, target_os = "linux"))]
@@ -787,7 +820,8 @@ pub fn set_auto_check(interval: Option<CheckInterval>) {
     crate::app::update_config(|config| {
         config.check_updates = interval.is_some();
         if let Some(interval) = interval {
-            config.check_interval = interval;
+            config.check_interval = Some(interval);
+            config.picked_hourly |= interval == CheckInterval::Hourly;
         }
     });
 }
@@ -1857,6 +1891,7 @@ mod tests {
     fn auto_check_is_due_after_its_interval_or_when_the_clock_went_back() {
         let last = 1_000_000;
         for (interval, secs) in [
+            (CheckInterval::Hourly, 60 * 60),
             (CheckInterval::Daily, DAY_SECS),
             (CheckInterval::Weekly, 7 * DAY_SECS),
         ] {
@@ -1871,8 +1906,23 @@ mod tests {
     }
 
     #[test]
+    fn betas_check_daily_and_offer_hourly_which_stays_once_picked() {
+        let (beta, last) = ("0.12.0-beta.3", "0.12.0");
+        assert_eq!(CheckInterval::default_for(beta), CheckInterval::Daily);
+        assert_eq!(CheckInterval::default_for(last), CheckInterval::Weekly);
+        let hourly = Some(CheckInterval::Hourly);
+        assert!(offers(hourly, beta, false) && !offers(hourly, last, false));
+        assert!(offers(hourly, last, true));
+        assert!(offers(None, last, false) && offers(Some(CheckInterval::Daily), last, false));
+    }
+
+    #[test]
     fn check_interval_codes_round_trip() {
-        for interval in [CheckInterval::Daily, CheckInterval::Weekly] {
+        for interval in [
+            CheckInterval::Hourly,
+            CheckInterval::Daily,
+            CheckInterval::Weekly,
+        ] {
             assert_eq!(CheckInterval::from_code(interval.code()), Some(interval));
         }
         assert_eq!(CheckInterval::from_code("never"), None);

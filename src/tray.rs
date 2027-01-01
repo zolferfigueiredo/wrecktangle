@@ -108,7 +108,6 @@ pub fn remove(hwnd: HWND) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
     Nothing,
-    Update,
     WhatsNew,
 }
 
@@ -136,7 +135,6 @@ pub fn handle_callback(hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
         }
         e if e == NIN_BALLOONUSERCLICK => match BALLOON_CLICK.with(|c| c.replace(Click::Nothing)) {
             Click::Nothing => {}
-            Click::Update => settings::open_update(),
             Click::WhatsNew => settings::open_whats_new(),
         },
         e if e == WM_CONTEXTMENU => {
@@ -175,7 +173,9 @@ unsafe fn append_auto_check(menu: HMENU) {
         };
         let current = update::auto_check();
         for (id, (key, interval)) in (ID_AUTO_CHECK..).zip(update::AUTO_CHECK_CHOICES) {
-            append_item(choices, id, key, interval == current);
+            if update::offers_auto_check(interval) {
+                append_item(choices, id, key, interval == current);
+            }
         }
         let label = to_wide(&lang::t("tray.auto_check"));
         let added = AppendMenuW(

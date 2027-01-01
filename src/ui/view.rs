@@ -837,6 +837,7 @@ fn general_page<S: Shaper>(b: &mut Builder<S>, model: &Model, width: f32) -> f32
         y = b.divider(x, y, w);
         // The switch turns checking on and off; how often is the tray menu's.
         let how_often = match model.auto_check {
+            Some(CheckInterval::Hourly) => "general.auto_update_hourly",
             Some(CheckInterval::Weekly) => "general.auto_update_weekly",
             _ => "general.auto_update_desc",
         };
@@ -2125,6 +2126,11 @@ mod tests {
         let mut m = model();
         m.page = Page::General;
         for (interval, key, on) in [
+            (
+                Some(CheckInterval::Hourly),
+                "general.auto_update_hourly",
+                true,
+            ),
             (Some(CheckInterval::Daily), "general.auto_update_desc", true),
             (
                 Some(CheckInterval::Weekly),

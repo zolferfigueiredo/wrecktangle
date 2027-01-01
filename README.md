@@ -218,17 +218,16 @@ app". Ctrl+Alt+F1 to F12 and Ctrl+Alt+Backspace belong to the X server.
 <summary><b>Updates</b></summary>
 
 Wrecktangle asks `api.github.com` for the latest release of this repository 30
-seconds after it starts and once an hour after that, but only when a day has
-passed since the last check, or a week if you chose **Weekly**. When a newer
-version exists:
+seconds after it starts and then when a week has passed since the last check,
+or a day in a beta, unless you chose otherwise. When a newer version exists:
 
 - The installed Windows copy downloads the new installer, checks it against
   the release's `SHA256SUMS`, runs it and starts again, while **Install
   updates automatically** is on. Otherwise, and for the portable copy, a
-  notification says so. Clicking it opens a window that lists what's new in
-  each version since yours, in the app's language, above **Update Now**
-  (or **Download**, which opens the installer) and **Later**.
-- On Linux, the notification opens the same window, and **Download** there
+  window opens by itself, once per version. It lists what's new in each
+  version since yours, in the app's language, above **Update Now** (or
+  **Download**, which opens the installer) and **Later**.
+- On Linux, the same window opens by itself, and **Download** there
   downloads the same kind of file you installed from, for your processor:
   the `.deb`, the `.rpm`, the AppImage, or the `.tar.gz` for a copy in
   `~/.local`. Install it the same way. A copy that runs from anywhere else,
@@ -247,7 +246,8 @@ a beta, and later versions keep it as you left it. With it off, the app asks
 only for the latest release, which GitHub never sets to a beta.
 
 **Check automatically** in the tray menu sets how often: **Daily**,
-**Weekly** or **Never**. "Check for updates automatically" in the App section
+**Weekly** or **Never**. A beta also has **Hourly**, which stays there for good
+once you pick it. "Check for updates automatically" in the App section
 of Settings turns the same check on and off. The tray menu's "Check for
 updates..." and the
 "Check for updates..." button on About check on demand. Such a check always
@@ -276,10 +276,10 @@ Settings are stored at `%APPDATA%\Wrecktangle\config.json`, or on Linux at
 cycle, the shortcut assigned to each action, `language` (a two letter code),
 `theme` (`system`, `light` or `dark`; default `system`),
 `wrecktangle_colors` (default `false`), `block_windows_snap` (default
-`false`), `check_updates` (default `true`), `check_interval` (`daily` or
-`weekly`; default `daily`), `usage_data` (default `true`), and what Wrecktangle
-maintains itself: `last_update_check` (a Unix time in seconds), `usage_id`,
-`usage_version` and `usage_week`.
+`false`), `check_updates` (default `true`), `check_interval`
+(`hourly`, `daily` or `weekly`; left out until you choose), `usage_data` (default `true`), and what Wrecktangle
+maintains itself: `last_update_check` (a Unix time in seconds),
+`offered_version`, `picked_hourly`, `usage_id`, `usage_version` and `usage_week`.
 
 Edit it through the Settings window; a hand-edited file that fails to parse
 falls back to defaults with a notification, and is left untouched until you

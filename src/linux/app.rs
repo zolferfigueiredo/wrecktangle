@@ -44,7 +44,6 @@ struct State {
     /// The key of the shortcut being held, so its repeats run it once.
     held: Option<u8>,
     config_invalid: bool,
-    update_notified: Option<String>,
 }
 
 thread_local! {
@@ -77,7 +76,6 @@ pub fn init() {
             claims: HashMap::new(),
             held: None,
             config_invalid: source == config::Source::Invalid,
-            update_notified: None,
         });
     });
 
@@ -185,12 +183,11 @@ fn handle_message(message: Message) -> bool {
             }
             settings::on_update_state_changed();
             if auto {
-                notify_update_available();
+                offer_update();
             } else if matches!(update::state(), update::State::Available { .. }) {
                 settings::open_update();
             }
         }
-        Message::UpdateClicked => settings::open_update(),
         Message::UpdatedClicked => settings::open_whats_new(),
         Message::UpdateTimer => {
             update::check_auto_if_due();
@@ -324,23 +321,15 @@ pub fn update_config(change: impl FnOnce(&mut Config)) {
     }
 }
 
-fn notify_update_available() {
+/// Opens the update window after an automatic check, once per version: "Later"
+/// holds until the next one, and About keeps offering it.
+fn offer_update() {
     let update::State::Available { version, .. } = update::state() else {
         return;
     };
-    let already_told = STATE.with(|s| match s.borrow_mut().as_mut() {
-        Some(state) => {
-            let same = state.update_notified.as_deref() == Some(version.as_str());
-            state.update_notified = Some(version.clone());
-            same
-        }
-        None => true,
-    });
-    if !already_told {
-        notify::notify_update(&lang::format(
-            "notify.update_available",
-            &[("version", &version)],
-        ));
+    if current_config().offered_version != version {
+        update_config(|config| config.offered_version = version);
+        settings::offer_update();
     }
 }
 
