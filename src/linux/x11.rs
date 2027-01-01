@@ -218,6 +218,6 @@ mod tests {
             assert_eq!(Message::decode(message.encode()), Some(message));
         }
         assert_eq!(Message::decode([99, 0, 0, 0, 0]), None);
-        assert_eq!(Message::decode([8, 3, 0, 0, 0]), None);
+        assert_eq!(Message::decode([8, 4, 0, 0, 0]), None);
     }
 }
