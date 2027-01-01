@@ -44,10 +44,9 @@ fn listen_for_clicks(connection: Connection) {
             for message in signals {
                 if let Ok((id, _action)) = message.body().deserialize::<(u32, String)>()
                     && id != 0
+                    && id == UPDATED_ID.load(Ordering::Relaxed)
                 {
-                    if id == UPDATED_ID.load(Ordering::Relaxed) {
-                        x11::post(Message::UpdatedClicked);
-                    }
+                    x11::post(Message::UpdatedClicked);
                 }
             }
         });
