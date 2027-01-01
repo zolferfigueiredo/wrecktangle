@@ -76,7 +76,6 @@ pub enum Message {
         auto: bool,
         checked_at: u64,
     },
-    UpdateClicked,
     /// A click on the notification after an update.
     UpdatedClicked,
     UpdateTimer,
@@ -98,13 +97,13 @@ impl Message {
                 checked_at as u32,
                 0,
             ],
-            Message::UpdateClicked => [6, 0, 0, 0, 0],
             Message::UpdateTimer => [7, 0, 0, 0, 0],
             Message::SetAutoCheck(interval) => {
                 let choice = match interval {
                     None => 0,
                     Some(CheckInterval::Daily) => 1,
                     Some(CheckInterval::Weekly) => 2,
+                    Some(CheckInterval::Hourly) => 3,
                 };
                 [8, choice, 0, 0, 0]
             }
@@ -124,12 +123,12 @@ impl Message {
                 auto: data[1] != 0,
                 checked_at: (u64::from(data[2]) << 32) | u64::from(data[3]),
             },
-            6 => Message::UpdateClicked,
             7 => Message::UpdateTimer,
             8 => Message::SetAutoCheck(match data[1] {
                 0 => None,
                 1 => Some(CheckInterval::Daily),
                 2 => Some(CheckInterval::Weekly),
+                3 => Some(CheckInterval::Hourly),
                 _ => return None,
             }),
             9 => Message::UpdatedClicked,
@@ -208,17 +207,17 @@ mod tests {
                 auto: false,
                 checked_at: 0,
             },
-            Message::UpdateClicked,
             Message::UpdatedClicked,
             Message::UpdateTimer,
             Message::UsageSent,
             Message::SetAutoCheck(None),
             Message::SetAutoCheck(Some(CheckInterval::Daily)),
             Message::SetAutoCheck(Some(CheckInterval::Weekly)),
+            Message::SetAutoCheck(Some(CheckInterval::Hourly)),
         ] {
             assert_eq!(Message::decode(message.encode()), Some(message));
         }
         assert_eq!(Message::decode([99, 0, 0, 0, 0]), None);
-        assert_eq!(Message::decode([8, 3, 0, 0, 0]), None);
+        assert_eq!(Message::decode([8, 4, 0, 0, 0]), None);
     }
 }

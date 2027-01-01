@@ -28,14 +28,15 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CS_HREDRAW, CS_VREDRAW, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
     DestroyMenu, DestroyWindow, GetClassInfoExW, GetClientRect, GetCursorPos, GetWindowRect,
-    HTCLIENT, IDC_ARROW, IDC_HAND, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, MF_CHECKED,
-    MF_STRING, MINMAXINFO, RegisterClassExW, SC_KEYMENU, SPI_GETWHEELSCROLLLINES, SW_RESTORE,
-    SW_SHOW, SWP_NOACTIVATE, SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetCursor,
-    SetForegroundWindow, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
-    TPM_LEFTALIGN, TPM_RETURNCMD, TPM_TOPALIGN, TPM_VERTICAL, TPMPARAMS, TrackPopupMenuEx,
-    WA_INACTIVE, WHEEL_DELTA, WINDOW_EX_STYLE, WINDOW_STYLE, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO,
-    WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_SETCURSOR,
+    HTCLIENT, HWND_NOTOPMOST, HWND_TOPMOST, IDC_ARROW, IDC_HAND, IsIconic, IsWindowVisible,
+    KillTimer, LoadCursorW, MF_CHECKED, MF_STRING, MINMAXINFO, RegisterClassExW, SC_KEYMENU,
+    SPI_GETWHEELSCROLLLINES, SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetCursor, SetForegroundWindow,
+    SetTimer, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_LEFTALIGN,
+    TPM_RETURNCMD, TPM_TOPALIGN, TPM_VERTICAL, TPMPARAMS, TrackPopupMenuEx, WA_INACTIVE,
+    WHEEL_DELTA, WINDOW_EX_STYLE, WINDOW_STYLE, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CLOSE,
+    WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_SETCURSOR,
     WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WS_CAPTION,
     WS_OVERLAPPEDWINDOW, WS_SYSMENU,
 };
@@ -406,7 +407,10 @@ pub fn is_visible() -> bool {
     handle(Kind::Settings).is_some_and(|hwnd| unsafe { IsWindowVisible(hwnd) }.as_bool())
 }
 
-pub fn show(kind: Kind) {
+/// Quiet, it opens above the other windows and leaves the keyboard where it
+/// is. Windows opens the window of an app in the background behind the one in
+/// use, unless it is topmost for a moment.
+pub fn show(kind: Kind, quiet: bool) {
     let Some(hwnd) = handle(kind) else { return };
     retheme_window(kind, hwnd);
     unsafe {
@@ -416,6 +420,14 @@ pub fn show(kind: Kind) {
                 let (x, y, w, h) = centered(kind, client, work, dpi);
                 let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
             }
+        }
+        if quiet {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            for after in [HWND_TOPMOST, HWND_NOTOPMOST] {
+                let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                let _ = SetWindowPos(hwnd, Some(after), 0, 0, 0, 0, flags);
+            }
+            return;
         }
         let command = if IsIconic(hwnd).as_bool() {
             SW_RESTORE

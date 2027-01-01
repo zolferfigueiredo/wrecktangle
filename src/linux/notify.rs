@@ -17,9 +17,8 @@ const PATH: &str = "/org/freedesktop/Notifications";
 const INTERFACE: &str = "org.freedesktop.Notifications";
 
 static CONNECTION: OnceLock<Option<Connection>> = OnceLock::new();
-// Clicking a notification reports its id, which tells what to open: the
-// available update, or what's new after one.
-static UPDATE_ID: AtomicU32 = AtomicU32::new(0);
+// Clicking a notification reports its id: this one opens what's new after an
+// update.
 static UPDATED_ID: AtomicU32 = AtomicU32::new(0);
 
 fn connection() -> Option<&'static Connection> {
@@ -45,12 +44,9 @@ fn listen_for_clicks(connection: Connection) {
             for message in signals {
                 if let Ok((id, _action)) = message.body().deserialize::<(u32, String)>()
                     && id != 0
+                    && id == UPDATED_ID.load(Ordering::Relaxed)
                 {
-                    if id == UPDATE_ID.load(Ordering::Relaxed) {
-                        x11::post(Message::UpdateClicked);
-                    } else if id == UPDATED_ID.load(Ordering::Relaxed) {
-                        x11::post(Message::UpdatedClicked);
-                    }
+                    x11::post(Message::UpdatedClicked);
                 }
             }
         });
@@ -83,14 +79,6 @@ fn send(title: &str, body: &str, actions: &[&str]) -> Option<u32> {
 
 pub fn notify(message: &str) {
     let _ = send("Wrecktangle", message, &[]);
-}
-
-/// A notification that opens the available update when clicked.
-pub fn notify_update(message: &str) {
-    let label = lang::t("button.download");
-    if let Some(id) = send("Wrecktangle", message, &["default", &label]) {
-        UPDATE_ID.store(id, Ordering::Relaxed);
-    }
 }
 
 /// A notification after an update, which opens what's new when clicked.

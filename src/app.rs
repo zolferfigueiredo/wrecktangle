@@ -65,7 +65,6 @@ struct State {
     taskbar_created: u32,
     admin_notice_shown: bool,
     config_invalid: bool,
-    update_notified: Option<String>,
     /// Shown once the tray icon is there to show them.
     pending_notices: Vec<Notice>,
     /// How often adding the tray icon has failed in a row.
@@ -135,7 +134,6 @@ pub fn init() -> windows::core::Result<HWND> {
                 taskbar_created,
                 admin_notice_shown: false,
                 config_invalid: source == config::Source::Invalid,
-                update_notified: None,
                 pending_notices: Vec::new(),
                 tray_failures: 0,
             });
@@ -266,25 +264,15 @@ pub fn update_config(change: impl FnOnce(&mut Config)) {
     }
 }
 
-fn notify_update_available(hwnd: HWND) {
+/// Opens the update window after an automatic check, once per version: "Later"
+/// holds until the next one, and About keeps offering it.
+fn offer_update() {
     let update::State::Available { version, .. } = update::state() else {
         return;
     };
-    let already_told = STATE.with(|s| match s.borrow_mut().as_mut() {
-        Some(state) => {
-            let same = state.update_notified.as_deref() == Some(version.as_str());
-            state.update_notified = Some(version.clone());
-            same
-        }
-        None => true,
-    });
-    if !already_told {
-        tray::notify(
-            hwnd,
-            "Wrecktangle",
-            &lang::format("notify.update_available", &[("version", &version)]),
-            tray::Click::Update,
-        );
+    if current_config().offered_version != version {
+        update_config(|config| config.offered_version = version);
+        crate::settings::offer_update();
     }
 }
 
@@ -533,7 +521,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             if auto && update::should_install_now() {
                 update::install();
             } else if auto {
-                notify_update_available(hwnd);
+                offer_update();
             } else if checked_at > 0 && matches!(update::state(), update::State::Available { .. }) {
                 crate::settings::open_update();
             }

@@ -169,8 +169,11 @@ pub struct Config {
     pub sizes: Vec<String>,
     pub shortcuts: Shortcuts,
     pub check_updates: bool,
-    /// How often to check while `check_updates` is on.
-    pub check_interval: CheckInterval,
+    /// How often to check while `check_updates` is on; None until picked, for
+    /// the version's default.
+    pub check_interval: Option<CheckInterval>,
+    /// Hourly was picked once, so every version goes on offering it.
+    pub picked_hourly: bool,
     pub install_updates: bool,
     /// Whether checks look for betas too; None until the switch or a beta
     /// sets it, which counts as off.
@@ -185,6 +188,9 @@ pub struct Config {
     /// The version that ran last, to tell an update from a restart; empty
     /// when it was one that did not write it down (0.10.0 or before).
     pub last_version: String,
+    /// The version whose update window an automatic check opened last, so each
+    /// one opens it once.
+    pub offered_version: String,
     pub language: String,
     pub theme: Theme,
     pub wrecktangle_colors: bool,
@@ -212,8 +218,10 @@ struct ConfigFile {
     shortcuts: Option<ShortcutsFile>,
     #[serde(default)]
     check_updates: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     check_interval: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    picked_hourly: Option<bool>,
     #[serde(default)]
     install_updates: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -230,6 +238,8 @@ struct ConfigFile {
     last_update_check: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    offered_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<String>,
     #[serde(default)]
@@ -334,8 +344,8 @@ fn resolve(file: ConfigFile) -> Option<Config> {
         check_updates: file.check_updates.unwrap_or(true),
         check_interval: file
             .check_interval
-            .and_then(|code| CheckInterval::from_code(&code))
-            .unwrap_or_default(),
+            .and_then(|code| CheckInterval::from_code(&code)),
+        picked_hourly: file.picked_hourly.unwrap_or(false),
         install_updates: file.install_updates.unwrap_or(true),
         check_betas: file.check_betas,
         usage_data: file.usage_data.unwrap_or(true),
@@ -344,6 +354,7 @@ fn resolve(file: ConfigFile) -> Option<Config> {
         usage_week: file.usage_week.unwrap_or(0),
         last_update_check: file.last_update_check.unwrap_or(0),
         last_version: file.last_version.unwrap_or_default(),
+        offered_version: file.offered_version.unwrap_or_default(),
         language: file
             .language
             .filter(|code| lang::is_supported(code))
@@ -402,7 +413,10 @@ pub fn to_json_string(config: &Config) -> String {
             rotate_270: Some(format_opt(&config.shortcuts.rotate_270)),
         }),
         check_updates: Some(config.check_updates),
-        check_interval: Some(config.check_interval.code().to_string()),
+        check_interval: config
+            .check_interval
+            .map(|interval| interval.code().to_string()),
+        picked_hourly: config.picked_hourly.then_some(true),
         install_updates: Some(config.install_updates),
         check_betas: config.check_betas,
         usage_data: Some(config.usage_data),
@@ -411,6 +425,7 @@ pub fn to_json_string(config: &Config) -> String {
         usage_week: Some(config.usage_week).filter(|week| *week != 0),
         last_update_check: Some(config.last_update_check),
         last_version: Some(config.last_version.clone()).filter(|version| !version.is_empty()),
+        offered_version: Some(config.offered_version.clone()).filter(|version| !version.is_empty()),
         language: Some(config.language.clone()).filter(|code| !code.is_empty()),
         theme: Some(config.theme.code().to_string()),
         wrecktangle_colors: Some(config.wrecktangle_colors),
@@ -837,15 +852,26 @@ mod tests {
     }
 
     #[test]
-    fn the_check_interval_defaults_to_daily_and_round_trips() {
-        for json in ["{}", r#"{"check_interval": "hourly"}"#] {
+    fn the_offered_version_round_trips_and_is_left_out_until_known() {
+        let (mut config, _) = load_from_str("{}");
+        assert!(!to_json_string(&config).contains("offered_version"));
+        config.offered_version = "0.12.0".to_string();
+        let (config, _) = load_from_str(&to_json_string(&config));
+        assert_eq!(config.offered_version, "0.12.0");
+    }
+
+    #[test]
+    fn the_check_interval_is_left_out_until_picked_and_round_trips() {
+        for json in ["{}", r#"{"check_interval": "yearly"}"#] {
             let (config, source) = load_from_str(json);
             assert_eq!(source, Source::Loaded, "{json}");
-            assert_eq!(config.check_interval, CheckInterval::Daily, "{json}");
+            assert_eq!(config.check_interval, None, "{json}");
+            assert!(!to_json_string(&config).contains("picked_hourly"));
         }
-        let (config, _) = load_from_str(r#"{"check_interval": "weekly"}"#);
+        let (mut config, _) = load_from_str(r#"{"check_interval": "weekly"}"#);
         assert!(config.check_updates);
-        assert_eq!(config.check_interval, CheckInterval::Weekly);
+        assert_eq!(config.check_interval, Some(CheckInterval::Weekly));
+        config.picked_hourly = true;
         assert_eq!(load_from_str(&to_json_string(&config)).0, config);
     }
 

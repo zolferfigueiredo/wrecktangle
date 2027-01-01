@@ -121,6 +121,7 @@ impl ksni::Tray for Tray {
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let choices = update::AUTO_CHECK_CHOICES
             .into_iter()
+            .filter(|(_, interval)| update::offers_auto_check(*interval))
             .map(|(key, interval)| {
                 CheckmarkItem {
                     label: lang::t(key),
